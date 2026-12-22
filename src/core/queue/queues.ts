@@ -1,0 +1,36 @@
+import { Queue, Worker, type ConnectionOptions, type Processor, type WorkerOptions } from 'bullmq';
+
+/** Every queue the system uses. Add new ones here so names stay unique and greppable. */
+export const QueueName = {
+  /** Platform housekeeping: worker heartbeat now; cleanup and roll-ups in later phases. */
+  system: 'system',
+} as const;
+
+export type QueueName = (typeof QueueName)[keyof typeof QueueName];
+
+export function queuePrefix(redisKeyPrefix: string): string {
+  return `${redisKeyPrefix}:bull`;
+}
+
+export function createQueue(name: QueueName, connection: ConnectionOptions, prefix: string): Queue {
+  return new Queue(name, {
+    connection,
+    prefix,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+      removeOnComplete: { age: 24 * 3600, count: 1_000 },
+      removeOnFail: { age: 7 * 24 * 3600 },
+    },
+  });
+}
+
+export function createWorker(
+  name: QueueName,
+  processor: Processor,
+  connection: ConnectionOptions,
+  prefix: string,
+  options: Omit<WorkerOptions, 'connection' | 'prefix'> = {},
+): Worker {
+  return new Worker(name, processor, { concurrency: 5, ...options, connection, prefix });
+}

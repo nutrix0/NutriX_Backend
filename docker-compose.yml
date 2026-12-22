@@ -1,0 +1,78 @@
+# Local development stack: MongoDB (single-node replica set), Redis, migrations, API, worker.
+#   docker compose up --build        -> API on http://localhost:4000
+# To run against MongoDB Atlas instead, use `npm run dev` with your .env (see README).
+name: nutrix-backend
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ['--replSet', 'rs0', '--bind_ip_all']
+    ports: ['27017:27017']
+    volumes: ['mongo-data:/data/db']
+    healthcheck:
+      # Initiates the replica set on first boot (transactions need one), then reports health.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6379:6379']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    command:
+      [
+        'node',
+        'node_modules/migrate-mongo/bin/migrate-mongo.js',
+        'up',
+        '-f',
+        'migrate-mongo-config.js',
+      ]
+    environment: &backend-env
+      NODE_ENV: development
+      APP_VERSION: local
+      MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
+      MONGODB_DB_NAME: NutriX
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+      LOG_LEVEL: info
+    depends_on:
+      mongo: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    build: .
+    environment: *backend-env
+    ports: ['4000:4000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: .
+    command: ['node', 'dist/worker.js']
+    environment: *backend-env
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  redis-data:

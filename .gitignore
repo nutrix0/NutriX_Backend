@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# env & secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
