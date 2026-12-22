@@ -1,9 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { EnvValidationError, loadEnv } from '../../src/config/env.js';
+import { testJwtPrivateKey } from '../helpers/auth-fixtures.js';
 
 const required = {
   MONGODB_URI: 'mongodb+srv://user:s3cret-password@cluster.example.net/',
   REDIS_URL: 'redis://localhost:6379',
+  JWT_PRIVATE_KEY: testJwtPrivateKey(),
+  DATA_ENCRYPTION_MASTER_KEY: randomBytes(32).toString('base64'),
+  SMTP_URL: 'smtp://localhost:1025',
 };
 
 describe('loadEnv', () => {
@@ -51,5 +56,30 @@ describe('loadEnv', () => {
     expect(message).toContain('REDIS_URL');
     expect(message).toContain('PORT');
     expect(message).not.toContain('s3cret-password');
+  });
+
+  it('validates auth and email secrets without echoing them', () => {
+    const shortKey = randomBytes(16).toString('base64');
+    let error: unknown;
+    try {
+      loadEnv({ ...required, DATA_ENCRYPTION_MASTER_KEY: shortKey, SMTP_URL: 'http://mail' });
+    } catch (err) {
+      error = err;
+    }
+    expect(error).toBeInstanceOf(EnvValidationError);
+    const message = (error as Error).message;
+    expect(message).toContain('DATA_ENCRYPTION_MASTER_KEY');
+    expect(message).toContain('SMTP_URL');
+    expect(message).not.toContain(shortKey);
+  });
+
+  it('parses Google client ids and auth defaults', () => {
+    const env = loadEnv({
+      ...required,
+      GOOGLE_OAUTH_CLIENT_IDS: 'a.apps.googleusercontent.com,b.apps.googleusercontent.com',
+    });
+    expect(env.GOOGLE_OAUTH_CLIENT_IDS).toHaveLength(2);
+    expect(env.ACCESS_TOKEN_TTL_SEC).toBe(900);
+    expect(env.PASSWORD_HASH_MEMORY_KIB).toBe(19_456);
   });
 });

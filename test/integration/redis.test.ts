@@ -4,6 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { redisRateLimitStore } from '../../src/core/middleware/rate-limit.js';
 import { createQueue, createWorker, QueueName, queuePrefix } from '../../src/core/queue/queues.js';
 import { closeRedis, createRedis, pingRedis } from '../../src/core/redis/redis.js';
+import { RedisLoginThrottle } from '../../src/modules/auth/login-throttle.js';
+import { RedisRevocationList } from '../../src/modules/auth/revocation.js';
+import { EMAIL_JOB_NAME, QueueEmailOutbox } from '../../src/modules/email/email.outbox.js';
 import {
   HEARTBEAT_JOB_NAME,
   heartbeatKey,
@@ -40,11 +43,11 @@ describe.skipIf(!url)('redis integration (set TEST_REDIS_URL to run)', () => {
     const env = { RATE_LIMIT_GLOBAL_PER_MIN: 2 };
     const replicaA = buildTestApp({
       env,
-      rateLimitStore: redisRateLimitStore(redis, `${prefix}:rl:`),
+      rateLimitStore: (name) => redisRateLimitStore(redis, `${prefix}:rl:${name}:`),
     });
     const replicaB = buildTestApp({
       env,
-      rateLimitStore: redisRateLimitStore(redis, `${prefix}:rl:`),
+      rateLimitStore: (name) => redisRateLimitStore(redis, `${prefix}:rl:${name}:`),
     });
 
     await request(replicaA).get('/v1/config/app').expect(200);
@@ -89,6 +92,42 @@ describe.skipIf(!url)('redis integration (set TEST_REDIS_URL to run)', () => {
 
     expect(await readHeartbeat(redis, prefix)).not.toBeNull();
     await worker.close();
+    await queue.obliterate({ force: true });
+    await queue.close();
+  });
+
+  it('remembers revoked sessions until their access tokens would expire', async () => {
+    const list = new RedisRevocationList(redis, prefix);
+    await list.revoke(['s1', 's2'], 60);
+    expect(await list.isRevoked('s1')).toBe(true);
+    expect(await list.isRevoked('s3')).toBe(false);
+    const ttl = await redis.ttl(`${prefix}:revoked-session:s2`);
+    expect(ttl).toBeGreaterThan(50);
+    expect(ttl).toBeLessThanOrEqual(60);
+  });
+
+  it('locks an account after the failure limit and unlocks on reset', async () => {
+    const throttle = new RedisLoginThrottle(redis, prefix, 3, 120);
+    for (let i = 0; i < 2; i++) await throttle.recordFailure('acct');
+    expect(await throttle.lockedFor('acct')).toBe(0);
+    await throttle.recordFailure('acct');
+    const locked = await throttle.lockedFor('acct');
+    expect(locked).toBeGreaterThan(100);
+    await throttle.reset('acct');
+    expect(await throttle.lockedFor('acct')).toBe(0);
+  });
+
+  it('queues emails without keeping delivered jobs', async () => {
+    const queue = createQueue(QueueName.email, queueConn, queuePrefix(prefix));
+    await new QueueEmailOutbox(queue).enqueue({
+      template: 'verify_email',
+      to: 'a@example.com',
+      locale: 'en',
+      data: { code: '123456', ttlMinutes: 15 },
+    });
+    const [job] = await queue.getJobs(['waiting']);
+    expect(job?.name).toBe(EMAIL_JOB_NAME);
+    expect(job?.opts.removeOnComplete).toBe(true);
     await queue.obliterate({ force: true });
     await queue.close();
   });

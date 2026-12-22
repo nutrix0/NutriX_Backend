@@ -34,33 +34,70 @@ All errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem detail
 
 Switch on `code`, never on `title` or `detail`.
 
-| Code                     | Status | When                                                                                     |
-| ------------------------ | ------ | ---------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`      | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`) |
-| `MALFORMED_JSON`         | 400    | Body isn't valid JSON                                                                    |
-| `UNAUTHORIZED`           | 401    | Missing or invalid credentials                                                           |
-| `FORBIDDEN`              | 403    | Authenticated but not allowed                                                            |
-| `NOT_FOUND`              | 404    | Resource doesn't exist (or isn't yours)                                                  |
-| `ROUTE_NOT_FOUND`        | 404    | No such endpoint                                                                         |
-| `CONFLICT`               | 409    | State conflict (e.g. duplicate)                                                          |
-| `PAYLOAD_TOO_LARGE`      | 413    | Body over the limit                                                                      |
-| `UNSUPPORTED_MEDIA_TYPE` | 415    | Unsupported body encoding/charset                                                        |
-| `RATE_LIMITED`           | 429    | Too many requests; honour `Retry-After` (seconds)                                        |
-| `INTERNAL`               | 500    | Unexpected server error (quote `requestId` to support)                                   |
-| `SERVICE_UNAVAILABLE`    | 503    | A dependency is temporarily down; retry with backoff                                     |
+| Code                       | Status | When                                                                                     |
+| -------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`        | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`) |
+| `MALFORMED_JSON`           | 400    | Body isn't valid JSON                                                                    |
+| `UNAUTHORIZED`             | 401    | No access token sent (`WWW-Authenticate: Bearer`)                                        |
+| `TOKEN_EXPIRED`            | 401    | Access token expired: refresh, then retry once                                           |
+| `INVALID_TOKEN`            | 401    | Access token invalid or its session was revoked: sign in again                           |
+| `INVALID_REFRESH_TOKEN`    | 401    | Refresh token unknown, expired, revoked or reused: sign in again                         |
+| `INVALID_CREDENTIALS`      | 401    | Wrong email or password (also 400 for a wrong current password on change)                |
+| `INVALID_CODE`             | 400    | Emailed code wrong, expired, used, or out of attempts                                    |
+| `FORBIDDEN`                | 403    | Authenticated but not allowed (missing permission, suspended account)                    |
+| `AGE_RESTRICTED`           | 403    | Under 18                                                                                 |
+| `CONSENT_REQUIRED`         | 403    | The feature needs a consent the user hasn't granted (`detail` names it)                  |
+| `FEATURE_DISABLED`         | 404    | Feature not configured on this server (e.g. Google Sign-In)                              |
+| `EMAIL_ALREADY_REGISTERED` | 409    | An account with this email exists                                                        |
+| `NOTICE_VERSION_MISMATCH`  | 409    | The terms/privacy notice version sent isn't current: re-show the document                |
+| `CONSENT_NOT_WITHDRAWABLE` | 409    | `terms` / `privacy_notice` can only end by deleting the account                          |
+| `ONBOARDING_INCOMPLETE`    | 409    | Required onboarding steps missing (`errors` lists them)                                  |
+| `TOO_MANY_ATTEMPTS`        | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`     |
+| `NOT_FOUND`                | 404    | Resource doesn't exist (or isn't yours)                                                  |
+| `ROUTE_NOT_FOUND`          | 404    | No such endpoint                                                                         |
+| `CONFLICT`                 | 409    | State conflict (e.g. duplicate)                                                          |
+| `PAYLOAD_TOO_LARGE`        | 413    | Body over the limit                                                                      |
+| `UNSUPPORTED_MEDIA_TYPE`   | 415    | Unsupported body encoding/charset                                                        |
+| `RATE_LIMITED`             | 429    | Too many requests; honour `Retry-After` (seconds)                                        |
+| `INTERNAL`                 | 500    | Unexpected server error (quote `requestId` to support)                                   |
+| `SERVICE_UNAVAILABLE`      | 503    | A dependency is temporarily down; retry with backoff                                     |
 
 ## Rate limits
 
-A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Stricter per-route limits (login, AI) arrive with those features. `/healthz` and `/readyz` are not limited.
+A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI limits arrive with AI features. `/healthz` and `/readyz` are not limited.
+
+## Authentication
+
+Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`, `/login`, `/google` and `/refresh`. Responses carrying tokens or personal data are sent with `Cache-Control: no-store`. The full model is described in [auth.md](auth.md).
 
 ## Current endpoints
 
-| Method | Path               | Auth | Purpose                                                                                                                                        |
-| ------ | ------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/healthz`         | none | Liveness: process is up                                                                                                                        |
-| GET    | `/readyz`          | none | Readiness: `mongo` and `redis` required, `worker` heartbeat informational. 503 when not ready                                                  |
-| GET    | `/v1/config/app`   | none | `android.minVersion` (force update below), `android.latestVersion` (optional update), `maintenance.enabled` + localized `message`. Cached 30 s |
-| GET    | `/v1/openapi.json` | none | OpenAPI 3.1 document (disabled in production unless `OPENAPI_ENABLED=true`)                                                                    |
+| Method       | Path                                           | Auth             | Purpose                                                                                        |
+| ------------ | ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| GET          | `/healthz`                                     | none             | Liveness: process is up                                                                        |
+| GET          | `/readyz`                                      | none             | Readiness: `mongo` and `redis` required, `worker` heartbeat informational. 503 when not ready  |
+| GET          | `/v1/config/app`                               | none             | `android.minVersion` (force update below), `android.latestVersion`, `maintenance`. Cached 30 s |
+| GET          | `/v1/openapi.json` · `/docs`                   | none             | OpenAPI 3.1 and Swagger UI (off in production unless `OPENAPI_ENABLED=true`)                   |
+| POST         | `/v1/auth/register`                            | none             | Email + password account (18+, current consent versions)                                       |
+| POST         | `/v1/auth/login`                               | none             | Sign in                                                                                        |
+| POST         | `/v1/auth/google`                              | none             | Sign in / sign up with a Google ID token                                                       |
+| POST         | `/v1/auth/refresh`                             | none             | Rotate refresh token, new access token                                                         |
+| POST         | `/v1/auth/logout`                              | none             | End the session of the given refresh token                                                     |
+| POST         | `/v1/auth/logout-all`                          | bearer           | End every session                                                                              |
+| POST         | `/v1/auth/email/verify/request` · `/confirm`   | bearer           | Email verification code                                                                        |
+| POST         | `/v1/auth/password/forgot` · `/reset`          | none             | Reset by emailed code (signs out everywhere)                                                   |
+| POST         | `/v1/auth/password/change`                     | bearer           | Change password (signs out other devices)                                                      |
+| GET / DELETE | `/v1/auth/sessions` · `/v1/auth/sessions/{id}` | bearer           | List devices / sign one out                                                                    |
+| GET / PATCH  | `/v1/me`                                       | bearer           | Account, onboarding summary; language, time zone, units                                        |
+| GET          | `/v1/legal/{doc}`                              | none             | `privacy-notice`, `terms`, `health-disclaimer` (markdown + version)                            |
+| GET          | `/v1/privacy/consents`                         | bearer           | State of every consent purpose                                                                 |
+| PUT          | `/v1/privacy/consents/{purpose}`               | bearer           | Grant or withdraw                                                                              |
+| GET          | `/v1/onboarding`                               | bearer           | Steps, progress, answers (localized)                                                           |
+| PATCH        | `/v1/onboarding/steps/{step}`                  | bearer           | Save one step                                                                                  |
+| POST         | `/v1/onboarding/complete`                      | bearer           | Finish onboarding                                                                              |
+| GET / PATCH  | `/v1/profile`                                  | bearer           | Fitness profile sections                                                                       |
+| GET          | `/v1/health-profile/questionnaire`             | none             | Health questions (localized)                                                                   |
+| GET / PUT    | `/v1/health-profile`                           | bearer + consent | Encrypted health answers                                                                       |
 
 `/v1/config/app` values live in the `system_config` collection (keys `app.android.minVersion`, `app.android.latestVersion`, `app.maintenance`). They'll be editable from the admin dashboard in Phase 10. Until then, update them in MongoDB. Invalid values are ignored in favour of safe defaults.
 

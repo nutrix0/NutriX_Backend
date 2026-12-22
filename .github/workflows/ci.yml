@@ -23,8 +23,13 @@ jobs:
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        ports: ['1025:1025', '8025:8025']
     env:
       TEST_REDIS_URL: redis://localhost:6379
+      TEST_SMTP_URL: smtp://localhost:1025
+      TEST_MAILPIT_API: http://localhost:8025
       # Keep the mongodb-memory-server binary outside node_modules so it can be cached.
       MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
     steps:
@@ -34,7 +39,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Cache MongoDB test binary
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/.cache/mongodb-binaries
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}

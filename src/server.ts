@@ -1,10 +1,15 @@
 import { createApp, SERVICE_NAME } from './app.js';
+import { buildServices } from './container.js';
 import { loadEnv } from './config/env.js';
 import { connectMongo, disconnectMongo, pingMongo } from './core/db/mongo.js';
 import { registerShutdown } from './core/lifecycle/shutdown.js';
 import { createLogger } from './core/logger.js';
 import { redisRateLimitStore } from './core/middleware/rate-limit.js';
+import { createQueue, QueueName, queuePrefix } from './core/queue/queues.js';
 import { closeRedis, createRedis, pingRedis } from './core/redis/redis.js';
+import { RedisLoginThrottle } from './modules/auth/login-throttle.js';
+import { RedisRevocationList } from './modules/auth/revocation.js';
+import { QueueEmailOutbox } from './modules/email/email.outbox.js';
 import { SystemConfig } from './modules/system/system-config.model.js';
 import { SystemConfigService } from './modules/system/system-config.service.js';
 import { readHeartbeat } from './modules/system/worker-heartbeat.js';
@@ -20,12 +25,25 @@ try {
 }
 
 const redis = createRedis(env.REDIS_URL, logger, { name: SERVICE_NAME });
+// BullMQ needs its own connection that never gives up retrying.
+const queueConnection = createRedis(env.REDIS_URL, logger, {
+  name: `${SERVICE_NAME}-queue`,
+  forQueue: true,
+});
+const emailQueue = createQueue(QueueName.email, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
+
+const services = buildServices(env, logger, {
+  revocations: new RedisRevocationList(redis, env.REDIS_KEY_PREFIX),
+  throttle: new RedisLoginThrottle(redis, env.REDIS_KEY_PREFIX),
+  outbox: new QueueEmailOutbox(emailQueue),
+});
 
 const app = createApp({
   env,
   logger,
   systemConfig: new SystemConfigService(SystemConfig, logger),
-  rateLimitStore: redisRateLimitStore(redis, `${env.REDIS_KEY_PREFIX}:rl:`),
+  services,
+  rateLimitStore: (name) => redisRateLimitStore(redis, `${env.REDIS_KEY_PREFIX}:rl:${name}:`),
   readinessChecks: [
     { name: 'mongo', required: true, check: async () => (await pingMongo(), undefined) },
     { name: 'redis', required: true, check: async () => (await pingRedis(redis), undefined) },
@@ -66,7 +84,12 @@ registerShutdown(
           server.closeIdleConnections();
         }),
     },
-    { name: 'redis', run: () => closeRedis(redis) },
+    { name: 'queues', run: () => emailQueue.close() },
+    {
+      name: 'redis',
+      run: () =>
+        Promise.all([closeRedis(redis), closeRedis(queueConnection)]).then(() => undefined),
+    },
     { name: 'mongo', run: disconnectMongo },
   ],
   env.SHUTDOWN_TIMEOUT_MS,

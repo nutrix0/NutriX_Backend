@@ -25,6 +25,7 @@ COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json migrate-mongo-config.js ./
 COPY --chown=node:node migrations ./migrations
+COPY --chown=node:node legal ./legal
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \

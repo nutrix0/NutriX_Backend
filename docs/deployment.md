@@ -22,7 +22,7 @@ Set `APP_VERSION=<git-sha or semver>` at runtime so logs and `/healthz` identify
 2. Roll the API replicas (rolling restart, gated on `/readyz`).
 3. Roll the worker(s).
 
-Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections and finishes in-flight requests, workers finish active jobs, then the Redis and MongoDB connections close. `SHUTDOWN_TIMEOUT_MS` (default 10 s) forces exit. Give the orchestrator a stop grace period longer than that.
+Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections and finishes in-flight requests, workers finish active jobs (including email sends), then queue, Redis and MongoDB connections close. `SHUTDOWN_TIMEOUT_MS` (default 10 s) forces exit. Give the orchestrator a stop grace period longer than that.
 
 ## Environments
 
@@ -43,5 +43,9 @@ Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections a
 - [ ] Load balancer health check → `/readyz`; container liveness → `/healthz`.
 - [ ] Logs shipped as JSON from stdout; alerts on `level >= error`.
 - [ ] Migrations applied (`migrate:status` shows nothing pending).
+- [ ] `JWT_PRIVATE_KEY` and `DATA_ENCRYPTION_MASTER_KEY` generated per environment, stored in the secret manager, never shared between environments. The master key is backed up: losing it makes encrypted health data unrecoverable.
+- [ ] `SMTP_URL` points to the chosen transactional email provider, with SPF, DKIM and DMARC set up for the `EMAIL_FROM` domain.
+- [ ] `GOOGLE_OAUTH_CLIENT_IDS` holds the production Android and web OAuth client IDs (Google Cloud console, free).
+- [ ] Legal documents reviewed by counsel, `-draft` removed from their versions in `src/modules/legal/legal-documents.ts`, and a Grievance Officer named in the privacy notice.
 
 Infrastructure provisioning, monitoring and backups are covered in Phase 11 of the roadmap.

@@ -11,6 +11,14 @@
     }
   ],
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token from /v1/auth/login, /register, /google or /refresh (valid 15 minutes)."
+      }
+    },
     "schemas": {
       "Health": {
         "type": "object",
@@ -153,7 +161,20 @@
               "PAYLOAD_TOO_LARGE",
               "UNSUPPORTED_MEDIA_TYPE",
               "UNAUTHORIZED",
+              "TOKEN_EXPIRED",
+              "INVALID_TOKEN",
+              "INVALID_REFRESH_TOKEN",
+              "INVALID_CREDENTIALS",
+              "INVALID_CODE",
               "FORBIDDEN",
+              "AGE_RESTRICTED",
+              "CONSENT_REQUIRED",
+              "EMAIL_ALREADY_REGISTERED",
+              "NOTICE_VERSION_MISMATCH",
+              "CONSENT_NOT_WITHDRAWABLE",
+              "ONBOARDING_INCOMPLETE",
+              "FEATURE_DISABLED",
+              "TOO_MANY_ATTEMPTS",
               "NOT_FOUND",
               "ROUTE_NOT_FOUND",
               "CONFLICT",
@@ -200,6 +221,1523 @@
           "code"
         ],
         "description": "RFC 9457 problem details"
+      },
+      "AuthResult": {
+        "type": "object",
+        "properties": {
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Store securely; it rotates on every refresh"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "created": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tokenType",
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt",
+          "user",
+          "created"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "support",
+              "content_manager",
+              "analyst",
+              "admin",
+              "super_admin"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "pending_deletion"
+            ]
+          },
+          "dob": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "units": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "imperial"
+            ]
+          },
+          "authProviders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "password",
+                "google"
+              ]
+            }
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "completed": {
+                "type": "boolean"
+              },
+              "completedSteps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nextStep": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "completed",
+              "completedSteps",
+              "nextStep"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "emailVerified",
+          "role",
+          "status",
+          "dob",
+          "locale",
+          "timezone",
+          "units",
+          "authProviders",
+          "hasPassword",
+          "displayName",
+          "onboarding",
+          "createdAt"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "dob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "consents": {
+            "$ref": "#/components/schemas/RequiredConsents"
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "dob",
+          "consents"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "asha@example.com",
+          "password": "masala chai at dawn",
+          "dob": "1995-08-15",
+          "locale": "en",
+          "timezone": "Asia/Kolkata",
+          "consents": {
+            "termsVersion": "2026-12-22-draft",
+            "privacyNoticeVersion": "2026-12-22-draft"
+          },
+          "device": {
+            "platform": "web"
+          }
+        }
+      },
+      "RequiredConsents": {
+        "type": "object",
+        "properties": {
+          "termsVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Version of the terms the user accepted"
+          },
+          "privacyNoticeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Version of the privacy notice shown"
+          }
+        },
+        "required": [
+          "termsVersion",
+          "privacyNoticeVersion"
+        ],
+        "additionalProperties": false
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "web",
+              "unknown"
+            ],
+            "default": "unknown"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "asha@example.com",
+          "password": "masala chai at dawn",
+          "device": {
+            "platform": "web"
+          }
+        }
+      },
+      "GoogleSignInRequest": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 4096
+          },
+          "dob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "consents": {
+            "$ref": "#/components/schemas/RequiredConsents"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "required": [
+          "idToken"
+        ],
+        "additionalProperties": false
+      },
+      "Tokens": {
+        "type": "object",
+        "properties": {
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Store securely; it rotates on every refresh"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tokenType",
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "additionalProperties": false
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "additionalProperties": false
+      },
+      "VerifyEmailConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "code": "123456"
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "asha@example.com"
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "asha@example.com",
+          "code": "123456",
+          "newPassword": "filter coffee at noon"
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "currentPassword": "masala chai at dawn",
+          "newPassword": "filter coffee at noon"
+        }
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "device": {
+            "type": "object",
+            "properties": {
+              "platform": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "appVersion": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "platform"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "current",
+          "device",
+          "userAgent",
+          "createdAt",
+          "lastUsedAt",
+          "expiresAt"
+        ]
+      },
+      "UpdateMeRequest": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "units": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "imperial"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "locale": "hi",
+          "timezone": "Asia/Kolkata",
+          "units": "metric"
+        }
+      },
+      "LegalDocument": {
+        "type": "object",
+        "properties": {
+          "doc": {
+            "type": "string",
+            "enum": [
+              "privacy-notice",
+              "terms",
+              "health-disclaimer"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "description": "Locale of the returned content"
+          },
+          "requestedLocale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "in_force"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "markdown"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc",
+          "version",
+          "locale",
+          "requestedLocale",
+          "status",
+          "format",
+          "content"
+        ]
+      },
+      "ConsentState": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "terms",
+              "privacy_notice",
+              "health_data_processing",
+              "ai_processing",
+              "ai_memory",
+              "marketing_push",
+              "marketing_email",
+              "personalized_ads",
+              "analytics"
+            ]
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "noticeVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentNoticeVersion": {
+            "type": "string"
+          },
+          "needsReconsent": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "purpose",
+          "granted",
+          "noticeVersion",
+          "currentNoticeVersion",
+          "needsReconsent",
+          "updatedAt",
+          "required"
+        ]
+      },
+      "UpdateConsentRequest": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "noticeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Version of the notice the user was shown"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "web",
+              "unknown"
+            ],
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "granted",
+          "noticeVersion"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "granted": true,
+          "noticeVersion": "2026-12-22-draft",
+          "channel": "web"
+        }
+      },
+      "OnboardingState": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextStep": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "basics",
+              "body",
+              "goal",
+              "activity",
+              "workout",
+              "diet",
+              "lifestyle",
+              null
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "completed": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string",
+                  "description": "Why NutriX asks (shown to the user)"
+                }
+              },
+              "required": [
+                "id",
+                "required",
+                "completed",
+                "title",
+                "why"
+              ]
+            }
+          },
+          "answers": {
+            "$ref": "#/components/schemas/UpdateProfileRequest"
+          }
+        },
+        "required": [
+          "version",
+          "completed",
+          "completedAt",
+          "nextStep",
+          "steps",
+          "answers"
+        ]
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "basics": {
+            "$ref": "#/components/schemas/OnboardingBasics"
+          },
+          "body": {
+            "$ref": "#/components/schemas/OnboardingBody"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/OnboardingGoal"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/OnboardingActivity"
+          },
+          "workout": {
+            "$ref": "#/components/schemas/OnboardingWorkout"
+          },
+          "diet": {
+            "$ref": "#/components/schemas/OnboardingDiet"
+          },
+          "lifestyle": {
+            "$ref": "#/components/schemas/OnboardingLifestyle"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OnboardingBasics": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "sexForCalc": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "unspecified"
+            ]
+          },
+          "gender": {
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "displayName",
+          "sexForCalc"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "displayName": "Asha",
+          "sexForCalc": "female"
+        }
+      },
+      "OnboardingBody": {
+        "type": "object",
+        "properties": {
+          "heightCm": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 230
+          },
+          "currentWeightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          }
+        },
+        "required": [
+          "heightCm",
+          "currentWeightKg"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "heightCm": 162,
+          "currentWeightKg": 68
+        }
+      },
+      "OnboardingGoal": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "enum": [
+              "weight_loss",
+              "fat_loss",
+              "muscle_gain",
+              "weight_gain",
+              "strength",
+              "general_fitness",
+              "endurance",
+              "mobility"
+            ]
+          },
+          "targetWeightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "goal": "weight_loss",
+          "targetWeightKg": 60
+        }
+      },
+      "OnboardingActivity": {
+        "type": "object",
+        "properties": {
+          "activityLevel": {
+            "type": "string",
+            "enum": [
+              "sedentary",
+              "light",
+              "moderate",
+              "active",
+              "very_active"
+            ]
+          },
+          "experience": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "dailyActivity": {
+            "type": "string",
+            "enum": [
+              "desk",
+              "standing",
+              "manual_labour",
+              "mixed"
+            ]
+          }
+        },
+        "required": [
+          "activityLevel",
+          "experience"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "activityLevel": "light",
+          "experience": "beginner",
+          "dailyActivity": "desk"
+        }
+      },
+      "OnboardingWorkout": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "enum": [
+              "gym",
+              "home",
+              "both"
+            ]
+          },
+          "daysPerWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "preferredDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "maxItems": 7
+          },
+          "sessionMinutes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  15
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  20
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  30
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  45
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  60
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  75
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  90
+                ]
+              }
+            ]
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "full_gym"
+              ]
+            },
+            "maxItems": 12,
+            "default": []
+          }
+        },
+        "required": [
+          "location",
+          "daysPerWeek",
+          "sessionMinutes"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "location": "home",
+          "daysPerWeek": 3,
+          "preferredDays": [
+            1,
+            3,
+            5
+          ],
+          "sessionMinutes": 30,
+          "equipment": [
+            "yoga_mat",
+            "dumbbells"
+          ]
+        }
+      },
+      "OnboardingDiet": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "vegetarian",
+              "eggetarian",
+              "non_vegetarian",
+              "vegan"
+            ]
+          },
+          "jainFriendly": {
+            "type": "boolean",
+            "default": false
+          },
+          "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "milk",
+                "gluten",
+                "peanut",
+                "tree_nut",
+                "soy",
+                "egg",
+                "fish",
+                "shellfish",
+                "sesame",
+                "mustard"
+              ]
+            },
+            "maxItems": 10,
+            "default": []
+          },
+          "restrictions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "no_onion_garlic",
+                "no_beef",
+                "no_pork",
+                "halal_only",
+                "lactose_free",
+                "gluten_free",
+                "low_salt",
+                "no_mushroom"
+              ]
+            },
+            "maxItems": 8,
+            "default": []
+          },
+          "cuisines": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "north_indian",
+                "south_indian",
+                "punjabi",
+                "gujarati",
+                "maharashtrian",
+                "bengali",
+                "rajasthani",
+                "kerala",
+                "tamil",
+                "andhra_telangana",
+                "kashmiri",
+                "goan",
+                "northeast",
+                "bihari",
+                "odia",
+                "continental"
+              ]
+            },
+            "maxItems": 16,
+            "default": []
+          },
+          "mealsPerDay": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 6
+          },
+          "budget": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "monthlyFoodBudgetInr": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 200000
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "AN",
+              "AP",
+              "AR",
+              "AS",
+              "BR",
+              "CH",
+              "CG",
+              "DH",
+              "DL",
+              "GA",
+              "GJ",
+              "HR",
+              "HP",
+              "JK",
+              "JH",
+              "KA",
+              "KL",
+              "LA",
+              "LD",
+              "MP",
+              "MH",
+              "MN",
+              "ML",
+              "MZ",
+              "NL",
+              "OD",
+              "PY",
+              "PB",
+              "RJ",
+              "SK",
+              "TN",
+              "TS",
+              "TR",
+              "UP",
+              "UK",
+              "WB"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "mealsPerDay",
+          "budget"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "type": "vegetarian",
+          "jainFriendly": false,
+          "allergies": [
+            "peanut"
+          ],
+          "restrictions": [],
+          "cuisines": [
+            "south_indian",
+            "north_indian"
+          ],
+          "mealsPerDay": 4,
+          "budget": "medium",
+          "monthlyFoodBudgetInr": 6000,
+          "region": "KA"
+        }
+      },
+      "OnboardingLifestyle": {
+        "type": "object",
+        "properties": {
+          "sleepHours": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 14
+          },
+          "stressLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "waterLitresBaseline": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "sleepHours": 7,
+          "stressLevel": 3,
+          "waterLitresBaseline": 2
+        }
+      },
+      "HealthQuestionnaire": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "readiness": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "text"
+              ]
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "injuryAreas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "pregnancy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "readiness",
+          "conditions",
+          "medications",
+          "injuryAreas",
+          "pregnancy"
+        ]
+      },
+      "HealthProfile": {
+        "type": "object",
+        "properties": {
+          "questionnaireVersion": {
+            "type": "integer"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/HealthAnswers"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "unassessed",
+              "low",
+              "moderate",
+              "high",
+              "blocked"
+            ]
+          },
+          "answeredAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionnaireVersion",
+          "answers",
+          "riskLevel",
+          "answeredAt"
+        ]
+      },
+      "HealthAnswers": {
+        "type": "object",
+        "properties": {
+          "readiness": {
+            "type": "object",
+            "properties": {
+              "heart_condition": {
+                "type": "boolean"
+              },
+              "chest_pain": {
+                "type": "boolean"
+              },
+              "dizziness": {
+                "type": "boolean"
+              },
+              "other_chronic_condition": {
+                "type": "boolean"
+              },
+              "chronic_medication": {
+                "type": "boolean"
+              },
+              "bone_joint_problem": {
+                "type": "boolean"
+              },
+              "medically_supervised_only": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "heart_condition",
+              "chest_pain",
+              "dizziness",
+              "other_chronic_condition",
+              "chronic_medication",
+              "bone_joint_problem",
+              "medically_supervised_only"
+            ],
+            "additionalProperties": false
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "type1_diabetes",
+                "type2_diabetes",
+                "prediabetes",
+                "hypertension",
+                "heart_disease",
+                "thyroid_hypo",
+                "thyroid_hyper",
+                "pcos",
+                "asthma",
+                "kidney_disease",
+                "liver_disease",
+                "high_cholesterol",
+                "anemia",
+                "arthritis",
+                "osteoporosis",
+                "epilepsy",
+                "eating_disorder_history",
+                "depression_anxiety",
+                "cancer_current_or_recent",
+                "other"
+              ]
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "insulin",
+                "oral_diabetes",
+                "blood_pressure",
+                "blood_thinner",
+                "thyroid",
+                "statin",
+                "steroid",
+                "antidepressant",
+                "other"
+              ]
+            },
+            "maxItems": 9,
+            "default": []
+          },
+          "injuries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "area": {
+                  "type": "string",
+                  "enum": [
+                    "lower_back",
+                    "upper_back",
+                    "neck",
+                    "shoulder",
+                    "elbow",
+                    "wrist",
+                    "hip",
+                    "knee",
+                    "ankle",
+                    "other"
+                  ]
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "Still painful or under treatment"
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "area",
+                "current"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "default": []
+          },
+          "pregnancy": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "pregnant",
+              "postpartum_under_6m",
+              "trying",
+              "none"
+            ],
+            "default": "not_applicable"
+          },
+          "otherNotes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "readiness"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "readiness": {
+            "heart_condition": false,
+            "chest_pain": false,
+            "dizziness": false,
+            "other_chronic_condition": true,
+            "chronic_medication": true,
+            "bone_joint_problem": false,
+            "medically_supervised_only": false
+          },
+          "conditions": [
+            "thyroid_hypo"
+          ],
+          "medications": [
+            "thyroid"
+          ],
+          "injuries": [
+            {
+              "area": "knee",
+              "current": false
+            }
+          ],
+          "pregnancy": "none"
+        }
       }
     },
     "parameters": {}
@@ -296,6 +1834,1786 @@
           },
           "503": {
             "description": "Configuration temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create an account with email and password (18+ only)",
+        "description": "Requires the current terms and privacy notice versions (GET /v1/legal/{doc}). Sends a 6-digit verification code by email.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Under 18 (AGE_RESTRICTED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_REGISTERED or NOTICE_VERSION_MISMATCH",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with email and password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account suspended (FORBIDDEN)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in or sign up with a Google ID token",
+        "description": "For a new account, also send dob and consents; otherwise 400 tells the client to collect them.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in to an existing account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Account created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid Google token (INVALID_TOKEN)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "AGE_RESTRICTED or suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Google Sign-In not configured (FEATURE_DISABLED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Exchange a refresh token for new tokens (rotation)",
+        "description": "The old refresh token stops working. Re-using an old token ends the session (theft protection).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "End this device’s session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/logout-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sign out of every device, including this one",
+        "responses": {
+          "200": {
+            "description": "Sessions revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revokedSessions": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "revokedSessions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, TOKEN_EXPIRED or INVALID_TOKEN",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/email/verify/request": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Email a new verification code",
+        "responses": {
+          "200": {
+            "description": "Already verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alreadyVerified": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "alreadyVerified"
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Code sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alreadyVerified": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    }
+                  },
+                  "required": [
+                    "alreadyVerified"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Wait before requesting another code (TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/email/verify/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Confirm the emailed verification code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_CODE or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Email a password reset code",
+        "description": "Always returns 202, whether or not the account exists.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set a new password with the emailed code; signs out every device",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "description": "INVALID_CODE or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (RATE_LIMITED, TOO_MANY_ATTEMPTS)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/change": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change password; signs out other devices",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "otherSessionsRevoked": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "otherSessionsRevoked"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Current password wrong (INVALID_CREDENTIALS) or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Account has no password (CONFLICT)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List signed-in devices",
+        "responses": {
+          "200": {
+            "description": "Active sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sessions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sign out one device",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$/i"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active session (NOT_FOUND)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The signed-in user, with onboarding progress",
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update language, time zone or units",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/legal/{doc}": {
+      "get": {
+        "tags": [
+          "Privacy & consent"
+        ],
+        "summary": "Privacy notice, terms or health disclaimer (markdown) with its current version",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "privacy-notice",
+                "terms",
+                "health-disclaimer"
+              ]
+            },
+            "required": true,
+            "name": "doc",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown document",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/consents": {
+      "get": {
+        "tags": [
+          "Privacy & consent"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Current state of every consent purpose",
+        "responses": {
+          "200": {
+            "description": "Consent states",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "consents": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConsentState"
+                      }
+                    }
+                  },
+                  "required": [
+                    "consents"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/consents/{purpose}": {
+      "put": {
+        "tags": [
+          "Privacy & consent"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grant or withdraw one consent",
+        "description": "Withdrawing health_data_processing deletes the stored health questionnaire. Terms and privacy_notice cannot be withdrawn (delete the account instead).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "terms",
+                "privacy_notice",
+                "health_data_processing",
+                "ai_processing",
+                "ai_memory",
+                "marketing_push",
+                "marketing_email",
+                "personalized_ads",
+                "analytics"
+              ]
+            },
+            "required": true,
+            "name": "purpose",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOTICE_VERSION_MISMATCH or CONSENT_NOT_WITHDRAWABLE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding": {
+      "get": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Onboarding steps, progress and saved answers (titles localised)",
+        "responses": {
+          "200": {
+            "description": "State",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/basics": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"basics\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingBasics"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/body": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"body\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/goal": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"goal\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingGoal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/activity": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"activity\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingActivity"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/workout": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"workout\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingWorkout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/diet": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"diet\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDiet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/steps/lifestyle": {
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the \"lifestyle\" step",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingLifestyle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/onboarding/complete": {
+      "post": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Finish onboarding once every required step is saved",
+        "responses": {
+          "200": {
+            "description": "Completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Required steps missing (ONBOARDING_INCOMPLETE)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile": {
+      "get": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Fitness profile",
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "basics": {
+                      "$ref": "#/components/schemas/OnboardingBasics"
+                    },
+                    "body": {
+                      "$ref": "#/components/schemas/OnboardingBody"
+                    },
+                    "goal": {
+                      "$ref": "#/components/schemas/OnboardingGoal"
+                    },
+                    "activity": {
+                      "$ref": "#/components/schemas/OnboardingActivity"
+                    },
+                    "workout": {
+                      "$ref": "#/components/schemas/OnboardingWorkout"
+                    },
+                    "diet": {
+                      "$ref": "#/components/schemas/OnboardingDiet"
+                    },
+                    "lifestyle": {
+                      "$ref": "#/components/schemas/OnboardingLifestyle"
+                    },
+                    "onboarding": {
+                      "type": "object",
+                      "properties": {
+                        "completed": {
+                          "type": "boolean"
+                        },
+                        "completedSteps": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "nextStep": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "completed",
+                        "completedSteps",
+                        "nextStep"
+                      ]
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "onboarding",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Onboarding & profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace one or more profile sections",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile"
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health-profile/questionnaire": {
+      "get": {
+        "tags": [
+          "Health profile"
+        ],
+        "summary": "Health and readiness questions (localised)",
+        "responses": {
+          "200": {
+            "description": "Questionnaire",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthQuestionnaire"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health-profile": {
+      "get": {
+        "tags": [
+          "Health profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your saved health answers (decrypted for you only)",
+        "responses": {
+          "200": {
+            "description": "Saved answers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthProfile"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Not answered yet"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "health_data_processing consent not granted (CONSENT_REQUIRED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Health profile"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save health answers (encrypted at rest with a per-user key)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthAnswers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED",
             "content": {
               "application/problem+json": {
                 "schema": {

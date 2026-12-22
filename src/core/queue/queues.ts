@@ -4,6 +4,8 @@ import { Queue, Worker, type ConnectionOptions, type Processor, type WorkerOptio
 export const QueueName = {
   /** Platform housekeeping: worker heartbeat now; cleanup and roll-ups in later phases. */
   system: 'system',
+  /** Transactional email (verification and reset codes, security notices). */
+  email: 'email',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

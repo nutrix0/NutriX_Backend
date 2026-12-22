@@ -19,7 +19,6 @@ export const REDACT_PATHS = [
   'req.headers["x-api-key"]',
   'res.headers["set-cookie"]',
   '*.password',
-  '*.newPassword',
   '*.currentPassword',
   '*.passwordHash',
   '*.token',
@@ -34,6 +33,11 @@ export const REDACT_PATHS = [
   '*.uri',
   '*.MONGODB_URI',
   '*.REDIS_URL',
+  '*.SMTP_URL',
+  '*.JWT_PRIVATE_KEY',
+  '*.DATA_ENCRYPTION_MASTER_KEY',
+  '*.newPassword',
+  '*.answers',
 ];
 
 export type LoggerEnv = Pick<Env, 'LOG_LEVEL' | 'LOG_PRETTY' | 'NODE_ENV' | 'APP_VERSION'>;

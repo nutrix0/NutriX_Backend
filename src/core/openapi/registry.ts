@@ -1,4 +1,5 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
+import type { z } from 'zod';
 import { ProblemSchema, PROBLEM_CONTENT_TYPE } from '../http/problem.js';
 
 export type ApiRegistry = OpenAPIRegistry;
@@ -33,3 +34,22 @@ export function generateOpenApiDocument(
     servers: [{ url: '/' }],
   });
 }
+
+export const BEARER_AUTH = 'bearerAuth';
+
+/** Declares the bearer token scheme used by `security: [{ bearerAuth: [] }]`. */
+export function registerBearerAuth(registry: OpenAPIRegistry): void {
+  registry.registerComponent('securitySchemes', BEARER_AUTH, {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+    description:
+      'Access token from /v1/auth/login, /register, /google or /refresh (valid 15 minutes).',
+  });
+}
+
+export const secured = [{ [BEARER_AUTH]: [] }];
+
+export const jsonContent = (schema: z.ZodType) => ({
+  content: { 'application/json': { schema } },
+});

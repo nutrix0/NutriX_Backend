@@ -18,7 +18,7 @@ Both connect to MongoDB and Redis. Migrations run as a one-off command (`npm run
 Order matters. Each step can end the request with a problem+json error.
 
 1. **`httpLogger`**: assigns `req.id` (from a safe `X-Request-Id` or a new ULID), echoes it as `X-Request-Id`, logs one line per request (method, URL, status, time; never bodies).
-2. **`securityHeaders`**: helmet with a deny-all CSP (the API serves no HTML).
+2. **`securityHeaders`**: helmet with a deny-all CSP. Only Swagger UI at `/docs` (non-production) gets a relaxed, self-only policy.
 3. **`corsPolicy`**: CORS headers only for allowlisted origins.
 4. **Health router**: `/healthz`, `/readyz`. These come before rate limiting so load balancers are never throttled.
 5. **Rate limiter**: per client IP, Redis-backed in production (`TRUST_PROXY` must be correct behind proxies).
@@ -45,7 +45,8 @@ Each domain lives in `src/modules/<domain>/` and grows into these files as neede
 Rules:
 
 - Modules call each other **only through services**, never another module's model or repository.
-- Dependencies are passed in (constructor/factory arguments), not imported singletons, so tests can substitute them (see `SystemConfigService`).
+- Dependencies are passed in (constructor/factory arguments), not imported singletons, so tests can substitute them. `src/container.ts` is the composition root: `buildServices(env, logger, adapters)` wires every service. The adapters (revocation list, login throttle, email outbox, Google verifier) are the parts that touch Redis, queues or the network, and tests pass in-memory versions.
+- Authenticated routes use `requireAuth` (sets `req.auth`), then `requirePermission(...)` where needed. Handlers read the user with `authOf(req)`.
 - Input is validated at the edge with Zod (`validateRequest`). Services receive typed, trusted values.
 - Every user-scoped query filters by the authenticated `userId` in the repository layer (Phase 2 onwards).
 - Indexes are declared on the model **and** created by a migration with the same name. `autoIndex` is off in production.
@@ -63,15 +64,19 @@ Rules:
 
 Queue names are declared in `src/core/queue/queues.ts` (`QueueName`). Keys are namespaced under `${REDIS_KEY_PREFIX}:bull`. Default job options: 3 attempts with exponential backoff, completed jobs kept 24 h, failed jobs 7 days. Each process uses its own Redis connection, and worker connections use `maxRetriesPerRequest: null` as BullMQ requires.
 
+Queues today: `system` (housekeeping) and `email` (transactional email, 5 attempts, deleted on delivery because jobs contain codes). The API enqueues through `EmailOutbox`, and the worker sends with `SmtpEmailSender`.
+
 Currently scheduled: `system` / `heartbeat` every 30 s, which writes `${prefix}:worker:heartbeat` (TTL 90 s). `/readyz` reports it as an informational check.
 
 ## Testing strategy
 
-| Layer    | Tooling                                                | Example                                                               |
-| -------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| Unit     | Vitest                                                 | env parsing, problem mapping, readiness, validation, logger redaction |
-| HTTP     | Supertest against `createApp()` with injected fakes    | error format, CORS, rate limit, config endpoint                       |
-| Database | `mongodb-memory-server` (real `mongod`)                | migrations up/down, model + endpoint                                  |
-| Redis    | real Redis via `TEST_REDIS_URL` (CI service container) | shared rate limits across replicas, BullMQ round trip                 |
+| Layer    | Tooling                                                | Example                                                                             |
+| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Unit     | Vitest                                                 | env parsing, problem mapping, readiness, validation, logger redaction               |
+| HTTP     | Supertest against `createApp()` with injected fakes    | error format, CORS, rate limit, config endpoint                                     |
+| Database | `mongodb-memory-server` (real `mongod`)                | migrations up/down, model + endpoint                                                |
+| Database | `MongoMemoryReplSet` (transactions)                    | full auth/consent/onboarding/health flows over HTTP, model ↔ migration index parity |
+| Redis    | real Redis via `TEST_REDIS_URL` (CI service container) | shared rate limits, revocation list, login lockout, BullMQ round trip               |
+| SMTP     | Mailpit via `TEST_SMTP_URL` (CI service container)     | rendered email actually delivered                                                   |
 
 Tests never use the database configured in `.env`.

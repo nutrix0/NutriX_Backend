@@ -29,16 +29,20 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    // Mongoose types schema options as class instances; plain object literals are the documented API.
-    files: ['src/**/*.model.ts'],
+    // Mongoose declares Date fields as its own `NativeDate` alias and schema options as class
+    // instances, so this rule flags plain `new Date()` values and documented object literals.
+    files: ['src/**/*.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
+    // supertest types response bodies as `any`; assertions on them are the point of the tests.
     files: ['test/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
     },
   },
   prettier,

@@ -9,3 +9,5 @@ coverage
 test
 docs
 *.md
+# Legal documents are served by the API.
+!legal/**/*.md

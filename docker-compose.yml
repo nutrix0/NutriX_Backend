@@ -1,5 +1,7 @@
-# Local development stack: MongoDB (single-node replica set), Redis, migrations, API, worker.
-#   docker compose up --build        -> API on http://localhost:4000
+# Local development stack: MongoDB (single-node replica set), Redis, Mailpit, migrations, API, worker.
+#   npm run keys:generate            -> writes dev signing/encryption keys to .env (once)
+#   docker compose up --build        -> API on http://localhost:4000, Swagger UI on /docs,
+#                                       captured emails on http://localhost:8025
 # To run against MongoDB Atlas instead, use `npm run dev` with your .env (see README).
 name: nutrix-backend
 
@@ -33,6 +35,16 @@ services:
       timeout: 3s
       retries: 20
 
+  mailpit:
+    # Catches every outgoing email locally; nothing is delivered to real inboxes.
+    image: axllent/mailpit:v1.35.1
+    ports: ['8025:8025', '1025:1025']
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   migrate:
     build: .
     command:
@@ -51,6 +63,13 @@ services:
       REDIS_URL: redis://redis:6379
       CORS_ORIGINS: http://localhost:3000,http://localhost:3001
       LOG_LEVEL: info
+      LOG_PRETTY: 'false'
+      SMTP_URL: smtp://mailpit:1025
+      # Read from .env (compose substitutes variables from it); generate with `npm run keys:generate`.
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?run npm run keys:generate first}
+      JWT_KEY_ID: ${JWT_KEY_ID:-k1}
+      DATA_ENCRYPTION_MASTER_KEY: ${DATA_ENCRYPTION_MASTER_KEY:?run npm run keys:generate first}
+      GOOGLE_OAUTH_CLIENT_IDS: ${GOOGLE_OAUTH_CLIENT_IDS:-}
     depends_on:
       mongo: { condition: service_healthy }
     restart: 'no'
@@ -72,6 +91,7 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
 
 volumes:
   mongo-data:

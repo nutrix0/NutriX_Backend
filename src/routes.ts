@@ -1,33 +1,77 @@
 import { Router } from 'express';
+import type { Services } from './container.js';
+import type { LimiterFactory } from './core/middleware/limiter-factory.js';
 import {
   createRegistry,
   generateOpenApiDocument,
+  registerBearerAuth,
   type ApiRegistry,
 } from './core/openapi/registry.js';
+import { authRouter, registerAuthOpenApi } from './modules/auth/auth.routes.js';
+import { consentRouter, registerConsentOpenApi } from './modules/consents/consent.routes.js';
+import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
+import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
+import { profileRouter, registerProfileOpenApi } from './modules/profile/profile.routes.js';
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
 import type { SystemConfigService } from './modules/system/system-config.service.js';
+import { meRouter, registerMeOpenApi } from './modules/users/me.routes.js';
 
 export interface V1Dependencies {
   systemConfig: SystemConfigService;
+  services?: Services | undefined;
+  limiter: LimiterFactory;
   openApi: { enabled: boolean; title: string; version: string };
 }
 
 /** Every module registers its OpenAPI paths here. Also used by `npm run openapi`. */
 export function buildApiRegistry(): ApiRegistry {
   const registry = createRegistry();
+  registerBearerAuth(registry);
   registerSystemOpenApi(registry);
+  registerAuthOpenApi(registry);
+  registerMeOpenApi(registry);
+  registerLegalOpenApi(registry);
+  registerConsentOpenApi(registry);
+  registerProfileOpenApi(registry);
+  registerHealthOpenApi(registry);
   return registry;
+}
+
+let cachedDocument: unknown;
+
+export function openApiDocument(info: { title: string; version: string }): unknown {
+  cachedDocument ??= generateOpenApiDocument(buildApiRegistry(), info);
+  return cachedDocument;
 }
 
 export function buildV1Router(deps: V1Dependencies): Router {
   const router = Router();
   router.use(configRouter(deps.systemConfig));
 
+  const s = deps.services;
+  if (s) {
+    router.use(legalRouter(s.legal));
+    router.use(
+      authRouter({
+        auth: s.auth,
+        sessions: s.sessions,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+        hashIp: s.hashIp,
+        registerLimitPerHour: s.registerLimitPerHour,
+      }),
+    );
+    router.use(meRouter({ auth: s.auth, requireAuth: s.requireAuth }));
+    router.use(
+      consentRouter({ consents: s.consents, requireAuth: s.requireAuth, hashIp: s.hashIp }),
+    );
+    router.use(profileRouter({ profiles: s.profiles, requireAuth: s.requireAuth }));
+    router.use(healthProfileRouter({ health: s.health, requireAuth: s.requireAuth }));
+  }
+
   if (deps.openApi.enabled) {
-    let document: unknown;
     router.get('/openapi.json', (_req, res) => {
-      document ??= generateOpenApiDocument(buildApiRegistry(), deps.openApi);
-      res.json(document);
+      res.json(openApiDocument(deps.openApi));
     });
   }
   return router;

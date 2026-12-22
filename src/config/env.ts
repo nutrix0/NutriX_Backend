@@ -51,6 +51,44 @@ const EnvSchema = z.object({
     .default('nutrix'),
 
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().positive().default(300),
+  /** Registrations allowed per client IP per hour. */
+  AUTH_REGISTER_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+
+  /** Ed25519 private key, PKCS#8 PEM, base64-encoded. Generate with `npm run keys:generate`. */
+  JWT_PRIVATE_KEY: z.string({ error: 'JWT_PRIVATE_KEY is required' }).min(40),
+  JWT_KEY_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/)
+    .default('k1'),
+  /** Retired public keys still accepted during rotation: JSON [{"kid":"k0","publicKey":"<base64 PEM>"}]. */
+  JWT_PREVIOUS_PUBLIC_KEYS: z.string().default('[]'),
+  JWT_ISSUER: z.string().min(1).default('nutrix-api'),
+  JWT_AUDIENCE: z.string().min(1).default('nutrix-app'),
+  ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().min(60).max(3_600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  REFRESH_TOKEN_ABSOLUTE_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+
+  /** 32-byte key, base64. Wraps per-user data keys and derives HMAC keys. Never reuse across environments. */
+  DATA_ENCRYPTION_MASTER_KEY: z
+    .string({ error: 'DATA_ENCRYPTION_MASTER_KEY is required' })
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
+  DATA_ENCRYPTION_KEY_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/)
+    .default('local-v1'),
+
+  /** argon2id cost. OWASP minimum: 19 MiB, 2 passes. */
+  PASSWORD_HASH_MEMORY_KIB: z.coerce.number().int().min(1_024).default(19_456),
+  PASSWORD_HASH_TIME_COST: z.coerce.number().int().min(1).default(2),
+
+  /** Google Sign-In OAuth client IDs (Android, web). Empty disables POST /v1/auth/google. */
+  GOOGLE_OAUTH_CLIENT_IDS: commaList,
+
+  /** SMTP connection for transactional email, e.g. smtp://localhost:1025 (Mailpit) or smtps://user:pass@host:465. */
+  SMTP_URL: z
+    .string({ error: 'SMTP_URL is required' })
+    .regex(/^smtps?:\/\//, 'must start with smtp:// or smtps://'),
+  EMAIL_FROM: z.string().min(3).default('NutriX <no-reply@nutrix.local>'),
 });
 
 type ParsedEnv = z.infer<typeof EnvSchema>;

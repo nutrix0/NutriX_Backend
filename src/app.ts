@@ -1,6 +1,8 @@
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import type { Store } from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
 import type { Env } from './config/env.js';
+import type { Services } from './container.js';
 import type { Logger } from './core/logger.js';
 import {
   errorHandler,
@@ -8,6 +10,7 @@ import {
   type ErrorReporter,
 } from './core/middleware/error-handler.js';
 import { httpLogger } from './core/middleware/http-logger.js';
+import { limiterFactory } from './core/middleware/limiter-factory.js';
 import { createRateLimiter } from './core/middleware/rate-limit.js';
 import { corsPolicy, securityHeaders } from './core/middleware/security.js';
 import type { ReadinessCheck } from './modules/system/readiness.js';
@@ -33,10 +36,26 @@ export interface AppDependencies {
   logger: Logger;
   readinessChecks: ReadinessCheck[];
   systemConfig: SystemConfigService;
-  /** Redis store in production; omitted in unit tests (in-memory). */
-  rateLimitStore?: Store;
+  /** Application services (auth, profile, ...). Omitted only in tests of the platform layer. */
+  services?: Services;
+  /** Returns a Redis store per limiter name in production; omitted in tests (in-memory). */
+  rateLimitStore?: (name: string) => Store;
   errorReporter?: ErrorReporter;
 }
+
+const SWAGGER_OPTIONS = {
+  customSiteTitle: 'NutriX API',
+  swaggerOptions: { url: '/v1/openapi.json', persistAuthorization: true, tryItOutEnabled: true },
+};
+
+/** Swagger UI needs more than the API's `default-src 'none'` policy; only for /docs. */
+const swaggerCsp: RequestHandler = (_req, res, next) => {
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+  );
+  next();
+};
 
 /** Builds the Express app without opening sockets or connecting to anything. */
 export function createApp(deps: AppDependencies): Express {
@@ -60,15 +79,21 @@ export function createApp(deps: AppDependencies): Express {
     createRateLimiter({
       limit: env.RATE_LIMIT_GLOBAL_PER_MIN,
       windowMs: 60_000,
-      ...(deps.rateLimitStore ? { store: deps.rateLimitStore } : {}),
+      ...(deps.rateLimitStore ? { store: deps.rateLimitStore('global') } : {}),
     }),
   );
   app.use(express.json({ limit: env.BODY_LIMIT, strict: true }));
+
+  if (env.OPENAPI_ENABLED) {
+    app.use('/docs', swaggerCsp, swaggerUi.serve, swaggerUi.setup(undefined, SWAGGER_OPTIONS));
+  }
 
   app.use(
     '/v1',
     buildV1Router({
       systemConfig: deps.systemConfig,
+      services: deps.services,
+      limiter: limiterFactory(deps.rateLimitStore),
       openApi: {
         enabled: env.OPENAPI_ENABLED,
         title: `${env.APP_NAME} API`,

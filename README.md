@@ -3,9 +3,26 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 1 (project foundation) complete.** Auth and onboarding (Phase 2) come next.
+> **Status: Phase 2 (auth, consent and onboarding) complete.** Phase 1 (foundation) is below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 2
+
+| Area           | What exists                                                                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts       | Email + password sign-up (argon2id, 18+ age gate), Google Sign-In (ID token verified locally), email verification and password reset by 6-digit emailed code                           |
+| Sessions       | 15-minute EdDSA access tokens, rotating refresh tokens (30-day sliding, 90-day absolute) with reuse detection, instant revocation, device list, sign out one/all                       |
+| Abuse controls | Per-route Redis rate limits, per-account lockout after 5 failed logins, code attempt limits and resend cooldown, no account enumeration on login or reset                              |
+| Privacy (DPDP) | Append-only consent ledger for 9 purposes, draft privacy notice / terms / health disclaimer served with versions, withdrawal hooks (withdrawing health consent deletes health data)    |
+| Onboarding     | 7 progressive steps (basics, body, goal, activity, workout, diet, lifestyle) with Indian cuisines, diets, allergens and states; localized en/hi copy explaining why each step is asked |
+| Health data    | Readiness questionnaire (PAR-Q+ style), conditions, medications, injuries, pregnancy; encrypted per user (AES-256-GCM envelope encryption) and rejected by the DB if not encrypted     |
+| Roles          | `user`, `support`, `content_manager`, `analyst`, `admin`, `super_admin` mapped to permissions (`requirePermission`)                                                                    |
+| Email          | `email` BullMQ queue sent by the worker over SMTP; Mailpit catches everything locally                                                                                                  |
+| Docs           | Swagger UI at `/docs` (try requests with **Authorize**), OpenAPI 3.1 at `/v1/openapi.json`                                                                                             |
+| Quality        | 143 tests (91% line coverage): full flows over HTTP on a real MongoDB replica set, real Redis and SMTP (Mailpit), plus unit tests for crypto, tokens and rules                         |
+
+How each piece works and how the app should call it: [docs/auth.md](docs/auth.md).
 
 ## What's in Phase 1
 
@@ -27,11 +44,12 @@ Requirements: Node.js ≥ 22.12, npm, and Docker (for Redis or the full local st
 
 ```bash
 npm ci
-cp .env.example .env        # then fill in MONGODB_URI (Atlas or local)
-docker compose up -d redis  # Redis on localhost:6379
-npm run migrate:up          # apply database migrations
-npm run dev                 # API on http://localhost:4000 (auto-reload)
-npm run dev:worker          # background worker, in a second terminal
+cp .env.example .env                # then fill in MONGODB_URI (Atlas or local)
+npm run keys:generate               # adds dev JWT signing and encryption keys to .env
+docker compose up -d redis mailpit  # Redis on :6379, Mailpit SMTP on :1025, inbox on :8025
+npm run migrate:up                  # apply database migrations
+npm run dev                         # API on http://localhost:4000 (auto-reload)
+npm run dev:worker                  # background worker (sends email), in a second terminal
 ```
 
 Check it's working:
@@ -39,16 +57,31 @@ Check it's working:
 ```bash
 curl localhost:4000/readyz            # mongo, redis, worker status
 curl localhost:4000/v1/config/app
-open http://localhost:4000/v1/openapi.json
 ```
+
+### Trying it in the browser
+
+1. Open **http://localhost:4000/docs** (Swagger UI) and **http://localhost:8025** (Mailpit inbox).
+2. `GET /v1/legal/terms`: note `version` (the same version applies to the privacy notice right now).
+3. `POST /v1/auth/register` with an email, a password of 8+ characters, `dob` (18+) and
+   `consents: { termsVersion, privacyNoticeVersion }`. Copy `accessToken` from the response.
+4. Click **Authorize** and paste the access token. Swagger keeps it across reloads.
+5. The verification code arrives in Mailpit: send it to `POST /v1/auth/email/verify/confirm`.
+6. Walk through `PATCH /v1/onboarding/steps/{step}` (the request examples are valid), then
+   `POST /v1/onboarding/complete`, and check `GET /v1/me`.
+7. Health data: grant consent with `PUT /v1/privacy/consents/health_data_processing`, then
+   `PUT /v1/health-profile`. Withdraw the consent and the health profile is deleted.
+
+Access tokens last 15 minutes; use `POST /v1/auth/refresh` with the refresh token for new ones.
 
 ### Fully local stack (no Atlas)
 
 ```bash
-docker compose up --build   # mongo (replica set) + redis + migrations + api + worker
+npm run keys:generate       # once: compose reads the keys from .env
+docker compose up --build   # mongo (replica set) + redis + mailpit + migrations + api + worker
 ```
 
-The compose stack uses its own local MongoDB and ignores `.env`.
+The compose stack uses its own local MongoDB; from `.env` it only reads the generated keys.
 
 ## Scripts
 
@@ -61,12 +94,13 @@ The compose stack uses its own local MongoDB and ignores `.env`.
 | `npm run lint` · `typecheck` · `format` · `format:check`                           | Static checks                                                |
 | `npm run migrate:up` · `migrate:down` · `migrate:status` · `migrate:create <name>` | Database migrations                                          |
 | `npm run openapi`                                                                  | Regenerate `docs/openapi.json` (CI fails if it's stale)      |
+| `npm run keys:generate`                                                            | Append missing dev keys to `.env` (never replaces existing)  |
 
-To run the Redis integration tests locally:
+To also run the Redis and SMTP integration tests locally:
 
 ```bash
-docker compose up -d redis
-TEST_REDIS_URL=redis://localhost:6379 npm test
+docker compose up -d redis mailpit
+TEST_REDIS_URL=redis://localhost:6379 TEST_SMTP_URL=smtp://localhost:1025 npm test
 ```
 
 The first test run downloads a MongoDB binary for `mongodb-memory-server` (about 100 MB, cached).
@@ -76,14 +110,18 @@ Tests never touch the database in your `.env`.
 
 All variables are validated at startup by [`src/config/env.ts`](src/config/env.ts), and the process exits with a readable report (it never prints values) if something is wrong. See [`.env.example`](.env.example) for the full list with comments. The essentials:
 
-| Variable          | Required | Notes                                                                             |
-| ----------------- | -------- | --------------------------------------------------------------------------------- |
-| `MONGODB_URI`     | yes      | `mongodb+srv://…` (Atlas) or `mongodb://…`                                        |
-| `MONGODB_DB_NAME` | no       | Default `NutriX`                                                                  |
-| `REDIS_URL`       | yes      | `redis://` or `rediss://` (TLS)                                                   |
-| `CORS_ORIGINS`    | no       | Comma-separated browser origins (website, admin)                                  |
-| `TRUST_PROXY`     | prod     | Number of proxy hops in front of the API, so client IPs (rate limits) are correct |
-| `NODE_ENV`        | prod     | `production` disables OpenAPI by default and implicit index creation              |
+| Variable                     | Required | Notes                                                                                |
+| ---------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| `MONGODB_URI`                | yes      | `mongodb+srv://…` (Atlas) or `mongodb://…`                                           |
+| `MONGODB_DB_NAME`            | no       | Default `NutriX`                                                                     |
+| `REDIS_URL`                  | yes      | `redis://` or `rediss://` (TLS)                                                      |
+| `CORS_ORIGINS`               | no       | Comma-separated browser origins (website, admin)                                     |
+| `TRUST_PROXY`                | prod     | Number of proxy hops in front of the API, so client IPs (rate limits) are correct    |
+| `NODE_ENV`                   | prod     | `production` disables OpenAPI by default and implicit index creation                 |
+| `JWT_PRIVATE_KEY`            | yes      | Ed25519 key (base64 PEM) that signs access tokens; `npm run keys:generate` for dev   |
+| `DATA_ENCRYPTION_MASTER_KEY` | yes      | 32 bytes, base64. Wraps per-user health data keys. **Losing it loses that data**     |
+| `SMTP_URL`                   | yes      | `smtp://localhost:1025` (Mailpit) locally; a provider's `smtps://` URL in production |
+| `GOOGLE_OAUTH_CLIENT_IDS`    | no       | Comma-separated OAuth client IDs; empty disables Google Sign-In                      |
 
 ## Project layout
 
@@ -100,7 +138,18 @@ src/
     db/ redis/ queue/  connections and factories
     openapi/           registry + generator
     lifecycle/         graceful shutdown
-  modules/<domain>/    one folder per domain (system now; auth, profile, workouts... next)
+  container.ts         composition root: builds services from config + adapters
+  core/crypto/         AES-256-GCM envelope encryption, HKDF/HMAC helpers
+  modules/
+    auth/              tokens, sessions, passwords, codes, Google, guards, routes
+    users/             user model, roles/permissions, /v1/me
+    consents/ legal/   consent ledger, legal documents
+    profile/           onboarding steps and fitness profile
+    health/            questionnaire, encrypted health profile
+    security/          per-user data keys (crypto-shredding)
+    email/             templates (en/hi), queue outbox, SMTP sender
+    system/            health probes, app config, worker heartbeat
+legal/en/              DRAFT privacy notice, terms, health disclaimer (need counsel review)
 migrations/            migrate-mongo scripts (indexes, seed data)
 test/unit|integration  Vitest + Supertest; real MongoDB (in-memory) and Redis
 docs/                  architecture, API conventions, deployment, ADRs, openapi.json
@@ -110,6 +159,7 @@ How a module is structured, and the rules between modules, are in [docs/architec
 
 ## Documentation
 
+- [docs/auth.md](docs/auth.md): accounts, sessions, consent, onboarding and health data, with client integration notes
 - [docs/architecture.md](docs/architecture.md): request lifecycle, module pattern, process roles
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
 - [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist
@@ -120,3 +170,5 @@ How a module is structured, and the rules between modules, are in [docs/architec
 - Never commit `.env`. It's gitignored, and CI runs gitleaks on every push.
 - Logs redact credentials and personal data (`src/core/logger.ts`). Add new sensitive field names there.
 - Use a dedicated MongoDB user per environment with `readWrite` on its own database only, not an Atlas admin user.
+- Keys from `npm run keys:generate` are for development only. Every environment gets its own keys from the secret manager.
+- The legal documents in `legal/` are engineering drafts and must be reviewed by counsel before launch.
