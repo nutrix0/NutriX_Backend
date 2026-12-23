@@ -19,6 +19,7 @@ Set `APP_VERSION=<git-sha or semver>` at runtime so logs and `/healthz` identify
 ## Release order
 
 1. Run migrations as a one-off job with the new image. Migrations must be backwards compatible with the version still running (expand, then contract).
+   After migrations, import content when it changed: `npm run content:exercises` and `npm run content:nutrition` (both idempotent). Until foods are imported, meal plan endpoints answer `503 NUTRITION_LIBRARY_UNAVAILABLE`.
 2. Roll the API replicas (rolling restart, gated on `/readyz`).
 3. Roll the worker(s).
 

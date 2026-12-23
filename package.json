@@ -27,7 +27,10 @@
     "openapi": "tsx scripts/generate-openapi.ts",
     "keys:generate": "tsx scripts/generate-keys.ts",
     "docs:safety": "tsx scripts/generate-safety-doc.ts",
-    "content:exercises": "tsx --env-file-if-exists=.env scripts/import-exercises.ts"
+    "content:exercises": "tsx --env-file-if-exists=.env scripts/import-exercises.ts",
+    "content:nutrition": "tsx --env-file-if-exists=.env scripts/import-nutrition.ts",
+    "content:foods:build": "tsx scripts/build-foods.ts",
+    "content:nutrition:check": "tsx scripts/check-nutrition.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.3.0",

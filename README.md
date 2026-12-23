@@ -3,9 +3,22 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 4 (workouts) complete.** Phases 1–3 are below it.
+> **Status: Phase 5 (nutrition) complete.** Phases 1–4 are below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 5
+
+| Area         | What exists                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Food library | 252 foods (USDA FoodData Central, CC0; en/hi names, Hinglish aliases, Indian servings) and 187 Indian recipes with nutrition computed from ingredients; public SEO endpoints |
+| Meal planner | Deterministic weekly plans for every diet, Jain, allergy, restriction, budget and 3–6 meals; training days get more energy; first plan built on onboarding                   |
+| Validation   | Safety errors block saving, fit problems are warnings; plans re-validated on every read; screening hides calorie numbers or the water target where needed                    |
+| Plans API    | Current week, regenerate, history, day view, safe swaps and portion edits with `If-Match`/ETag, shopping list                                                                |
+| Logging      | Offline food and water sync (server-computed nutrients, quick add with Atwater check), "ate as planned", day summary ± uncertainty, recent items, history                    |
+| Quality      | 296 tests; all 9,504 profile combinations plan safely and validly on the real content, within ±15 % of the calorie target                                                    |
+
+How it works: [docs/nutrition.md](docs/nutrition.md).
 
 ## What's in Phase 4
 
@@ -132,6 +145,8 @@ The compose stack uses its own local MongoDB; from `.env` it only reads the gene
 | `npm run keys:generate`                                                            | Append missing dev keys to `.env` (never replaces existing)  |
 | `npm run docs:safety`                                                              | Regenerate `docs/safety-rules.md` from the engine            |
 | `npm run content:exercises` (`-- --check` to only validate)                        | Import `content/exercises.json` into the `.env` database     |
+| `npm run content:nutrition` (`-- --check` to only validate)                        | Import foods and recipes into the `.env` database            |
+| `npm run content:nutrition:check`                                                  | Validate `content/foods.json` and `content/recipes.json`     |
 
 To also run the Redis and SMTP integration tests locally:
 

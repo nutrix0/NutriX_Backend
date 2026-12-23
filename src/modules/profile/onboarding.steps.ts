@@ -13,48 +13,14 @@ import { EQUIPMENT, SESSION_MINUTES, WORKOUT_LOCATIONS } from '../../engine/work
 export { ACTIVITY_LEVELS, EXPERIENCE_LEVELS, GOALS } from '../../engine/vocab.js';
 export { EQUIPMENT, SESSION_MINUTES, WORKOUT_LOCATIONS } from '../../engine/workout/vocab.js';
 export const DAILY_ACTIVITY = ['desk', 'standing', 'manual_labour', 'mixed'] as const;
-export const DIET_TYPES = ['vegetarian', 'eggetarian', 'non_vegetarian', 'vegan'] as const;
-export const ALLERGENS = [
-  'milk',
-  'gluten',
-  'peanut',
-  'tree_nut',
-  'soy',
-  'egg',
-  'fish',
-  'shellfish',
-  'sesame',
-  'mustard',
-] as const;
-export const DIET_RESTRICTIONS = [
-  'no_onion_garlic',
-  'no_beef',
-  'no_pork',
-  'halal_only',
-  'lactose_free',
-  'gluten_free',
-  'low_salt',
-  'no_mushroom',
-] as const;
-export const CUISINES = [
-  'north_indian',
-  'south_indian',
-  'punjabi',
-  'gujarati',
-  'maharashtrian',
-  'bengali',
-  'rajasthani',
-  'kerala',
-  'tamil',
-  'andhra_telangana',
-  'kashmiri',
-  'goan',
-  'northeast',
-  'bihari',
-  'odia',
-  'continental',
-] as const;
-export const BUDGETS = ['low', 'medium', 'high'] as const;
+import {
+  ALLERGENS,
+  BUDGETS,
+  CUISINES,
+  DIET_RESTRICTIONS,
+  DIET_TYPES,
+} from '../../engine/nutrition/vocab.js';
+export { ALLERGENS, BUDGETS, CUISINES, DIET_RESTRICTIONS, DIET_TYPES };
 /** ISO 3166-2:IN state and union territory codes (without the IN- prefix). */
 export const INDIAN_REGIONS = [
   'AN',

@@ -23,7 +23,7 @@ export function generateOpenApiDocument(
   info: { title: string; version: string },
 ) {
   const generator = new OpenApiGeneratorV31(registry.definitions);
-  return generator.generateDocument({
+  const document = generator.generateDocument({
     openapi: '3.1.0',
     info: {
       title: info.title,
@@ -33,6 +33,45 @@ export function generateOpenApiDocument(
     },
     servers: [{ url: '/' }],
   });
+  return fixNullableRefs(document);
+}
+
+type Json = unknown;
+
+const isNullableObjectType = (node: Json): boolean => {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return false;
+  const keys = Object.keys(node);
+  const type = (node as { type?: unknown }).type;
+  return (
+    keys.length === 1 &&
+    Array.isArray(type) &&
+    type.length === 2 &&
+    type.includes('object') &&
+    type.includes('null')
+  );
+};
+
+/**
+ * zod-to-openapi renders `.nullable()` on a named schema as
+ * `allOf: [{ $ref }, { type: ['object', 'null'] }]`, which client generators read as
+ * "X and (empty object or null)". OpenAPI 3.1 says it directly: `anyOf: [{ $ref }, { type: 'null' }]`.
+ */
+export function fixNullableRefs<T>(node: T): T {
+  if (Array.isArray(node)) return node.map((n: Json) => fixNullableRefs(n)) as T;
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(node)) out[key] = fixNullableRefs(value);
+  const allOf = out.allOf;
+  if (
+    Array.isArray(allOf) &&
+    allOf.length === 2 &&
+    typeof (allOf[0] as { $ref?: unknown }).$ref === 'string' &&
+    isNullableObjectType(allOf[1])
+  ) {
+    const { allOf: _replaced, ...rest } = out;
+    return { ...rest, anyOf: [allOf[0], { type: 'null' }] } as T;
+  }
+  return out as T;
 }
 
 export const BEARER_AUTH = 'bearerAuth';

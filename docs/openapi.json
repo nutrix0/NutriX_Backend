@@ -182,6 +182,8 @@
               "PRECONDITION_REQUIRED",
               "PLAN_INVALID",
               "NO_ACTIVE_PLAN",
+              "MEAL_PLAN_INVALID",
+              "NUTRITION_LIBRARY_UNAVAILABLE",
               "IDEMPOTENCY_KEY_REQUIRED",
               "IDEMPOTENCY_KEY_REUSED",
               "IDEMPOTENCY_IN_PROGRESS",
@@ -2691,15 +2693,12 @@
             "$ref": "#/components/schemas/TargetsResult"
           },
           "current": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Targets"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
@@ -4513,15 +4512,12 @@
                         "type": "string"
                       },
                       "exercise": {
-                        "allOf": [
+                        "anyOf": [
                           {
                             "$ref": "#/components/schemas/ExerciseSummary"
                           },
                           {
-                            "type": [
-                              "object",
-                              "null"
-                            ]
+                            "type": "null"
                           }
                         ]
                       },
@@ -5387,15 +5383,12 @@
                       "type": "string"
                     },
                     "exercise": {
-                      "allOf": [
+                      "anyOf": [
                         {
                           "$ref": "#/components/schemas/ExerciseSummary"
                         },
                         {
-                          "type": [
-                            "object",
-                            "null"
-                          ]
+                          "type": "null"
                         }
                       ]
                     },
@@ -5585,15 +5578,12 @@
                           "type": "string"
                         },
                         "progressionExercise": {
-                          "allOf": [
+                          "anyOf": [
                             {
                               "$ref": "#/components/schemas/ExerciseSummary"
                             },
                             {
-                              "type": [
-                                "object",
-                                "null"
-                              ]
+                              "type": "null"
                             }
                           ]
                         },
@@ -5835,15 +5825,12 @@
                         "type": "string"
                       },
                       "exercise": {
-                        "allOf": [
+                        "anyOf": [
                           {
                             "$ref": "#/components/schemas/ExerciseSummary"
                           },
                           {
-                            "type": [
-                              "object",
-                              "null"
-                            ]
+                            "type": "null"
                           }
                         ]
                       },
@@ -6033,15 +6020,12 @@
                             "type": "string"
                           },
                           "progressionExercise": {
-                            "allOf": [
+                            "anyOf": [
                               {
                                 "$ref": "#/components/schemas/ExerciseSummary"
                               },
                               {
-                                "type": [
-                                  "object",
-                                  "null"
-                                ]
+                                "type": "null"
                               }
                             ]
                           },
@@ -6680,15 +6664,12 @@
                   "type": "string"
                 },
                 "exercise": {
-                  "allOf": [
+                  "anyOf": [
                     {
                       "$ref": "#/components/schemas/ExerciseSummary"
                     },
                     {
-                      "type": [
-                        "object",
-                        "null"
-                      ]
+                      "type": "null"
                     }
                   ]
                 },
@@ -6889,6 +6870,3716 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "FoodSearchResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodSearchItem"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ]
+      },
+      "FoodSearchItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "recipe"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cereal",
+              "millet",
+              "pulse",
+              "vegetable",
+              "leafy_vegetable",
+              "root_tuber",
+              "fruit",
+              "dairy",
+              "egg",
+              "meat",
+              "poultry",
+              "fish",
+              "seafood",
+              "nut_seed",
+              "oil_fat",
+              "sugar_sweet",
+              "spice_condiment",
+              "beverage",
+              "packaged",
+              null
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "main",
+              "staple",
+              "side",
+              "snack",
+              "drink",
+              "complete",
+              null
+            ]
+          },
+          "dietType": {
+            "type": "string",
+            "enum": [
+              "vegetarian",
+              "eggetarian",
+              "non_vegetarian",
+              "vegan"
+            ]
+          },
+          "jainFriendly": {
+            "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "milk",
+                "gluten",
+                "peanut",
+                "tree_nut",
+                "soy",
+                "egg",
+                "fish",
+                "shellfish",
+                "sesame",
+                "mustard"
+              ]
+            }
+          },
+          "serving": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "grams": {
+                "type": "number"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "grams",
+              "default"
+            ],
+            "description": "Default serving"
+          },
+          "perServing": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "sugarG": {
+                "type": "number"
+              },
+              "sodiumMg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "sugarG",
+              "sodiumMg"
+            ],
+            "description": "Nutrients of the default serving"
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "description": "± percent on energy (estimates, cooking, portion size)"
+          },
+          "quality": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "USDA_SR, IFCT2017, label, estimated; recipes: computed"
+              },
+              "grade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "grade"
+            ]
+          },
+          "costTier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "safeForUser": {
+            "type": "boolean",
+            "description": "Absent before onboarding is complete"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "diet",
+                    "allergen",
+                    "not_jain",
+                    "restriction",
+                    "pregnancy",
+                    "alcohol"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "slug",
+          "name",
+          "category",
+          "role",
+          "dietType",
+          "jainFriendly",
+          "allergens",
+          "serving",
+          "perServing",
+          "uncertaintyPct",
+          "quality",
+          "costTier"
+        ]
+      },
+      "FoodDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "recipe"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cereal",
+              "millet",
+              "pulse",
+              "vegetable",
+              "leafy_vegetable",
+              "root_tuber",
+              "fruit",
+              "dairy",
+              "egg",
+              "meat",
+              "poultry",
+              "fish",
+              "seafood",
+              "nut_seed",
+              "oil_fat",
+              "sugar_sweet",
+              "spice_condiment",
+              "beverage",
+              "packaged",
+              null
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "main",
+              "staple",
+              "side",
+              "snack",
+              "drink",
+              "complete",
+              null
+            ]
+          },
+          "dietType": {
+            "type": "string",
+            "enum": [
+              "vegetarian",
+              "eggetarian",
+              "non_vegetarian",
+              "vegan"
+            ]
+          },
+          "jainFriendly": {
+            "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "milk",
+                "gluten",
+                "peanut",
+                "tree_nut",
+                "soy",
+                "egg",
+                "fish",
+                "shellfish",
+                "sesame",
+                "mustard"
+              ]
+            }
+          },
+          "serving": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "grams": {
+                "type": "number"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "grams",
+              "default"
+            ],
+            "description": "Default serving"
+          },
+          "perServing": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "sugarG": {
+                "type": "number"
+              },
+              "sodiumMg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "sugarG",
+              "sodiumMg"
+            ],
+            "description": "Nutrients of the default serving"
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "description": "± percent on energy (estimates, cooking, portion size)"
+          },
+          "quality": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "USDA_SR, IFCT2017, label, estimated; recipes: computed"
+              },
+              "grade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "grade"
+            ]
+          },
+          "costTier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "onion_garlic",
+                "root_vegetable",
+                "mushroom",
+                "beef",
+                "pork",
+                "non_halal_meat",
+                "lactose",
+                "honey",
+                "gelatin",
+                "alcohol",
+                "caffeine",
+                "high_mercury_fish",
+                "raw_or_undercooked",
+                "unpasteurised",
+                "added_sugar"
+              ]
+            }
+          },
+          "servings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "grams": {
+                  "type": "number"
+                },
+                "default": {
+                  "type": "boolean"
+                },
+                "nutrients": {
+                  "$ref": "#/components/schemas/Nutrients"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "grams",
+                "default",
+                "nutrients"
+              ]
+            }
+          },
+          "per100g": {
+            "$ref": "#/components/schemas/Nutrients"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data source reference (foods)"
+          },
+          "recipe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "cuisines": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "north_indian",
+                    "south_indian",
+                    "punjabi",
+                    "gujarati",
+                    "maharashtrian",
+                    "bengali",
+                    "rajasthani",
+                    "kerala",
+                    "tamil",
+                    "andhra_telangana",
+                    "kashmiri",
+                    "goan",
+                    "northeast",
+                    "bihari",
+                    "odia",
+                    "continental"
+                  ]
+                }
+              },
+              "mealSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime"
+                  ]
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "high_protein",
+                    "high_fibre",
+                    "no_cook",
+                    "quick",
+                    "tiffin_friendly",
+                    "one_pot",
+                    "fermented",
+                    "festive",
+                    "kid_friendly",
+                    "low_oil",
+                    "pre_workout",
+                    "post_workout"
+                  ]
+                }
+              },
+              "prepMinutes": {
+                "type": "integer"
+              },
+              "yieldServings": {
+                "type": "number"
+              },
+              "cookedYieldGrams": {
+                "type": "number"
+              },
+              "ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "grams": {
+                      "type": "number",
+                      "description": "Raw grams for the whole recipe"
+                    },
+                    "optional": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "foodId",
+                    "slug",
+                    "name",
+                    "grams",
+                    "optional"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "cuisines",
+              "mealSlots",
+              "tags",
+              "prepMinutes",
+              "yieldServings",
+              "cookedYieldGrams",
+              "ingredients",
+              "steps"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "slug",
+          "name",
+          "category",
+          "role",
+          "dietType",
+          "jainFriendly",
+          "allergens",
+          "serving",
+          "perServing",
+          "uncertaintyPct",
+          "quality",
+          "costTier",
+          "aliases",
+          "flags",
+          "servings",
+          "per100g",
+          "reference",
+          "recipe"
+        ]
+      },
+      "Nutrients": {
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          },
+          "fibreG": {
+            "type": "number"
+          },
+          "sugarG": {
+            "type": "number"
+          },
+          "sodiumMg": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG",
+          "fibreG",
+          "sugarG",
+          "sodiumMg"
+        ]
+      },
+      "UserFoodDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "recipe"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cereal",
+              "millet",
+              "pulse",
+              "vegetable",
+              "leafy_vegetable",
+              "root_tuber",
+              "fruit",
+              "dairy",
+              "egg",
+              "meat",
+              "poultry",
+              "fish",
+              "seafood",
+              "nut_seed",
+              "oil_fat",
+              "sugar_sweet",
+              "spice_condiment",
+              "beverage",
+              "packaged",
+              null
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "main",
+              "staple",
+              "side",
+              "snack",
+              "drink",
+              "complete",
+              null
+            ]
+          },
+          "dietType": {
+            "type": "string",
+            "enum": [
+              "vegetarian",
+              "eggetarian",
+              "non_vegetarian",
+              "vegan"
+            ]
+          },
+          "jainFriendly": {
+            "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "milk",
+                "gluten",
+                "peanut",
+                "tree_nut",
+                "soy",
+                "egg",
+                "fish",
+                "shellfish",
+                "sesame",
+                "mustard"
+              ]
+            }
+          },
+          "serving": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "grams": {
+                "type": "number"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "grams",
+              "default"
+            ],
+            "description": "Default serving"
+          },
+          "perServing": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "sugarG": {
+                "type": "number"
+              },
+              "sodiumMg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "sugarG",
+              "sodiumMg"
+            ],
+            "description": "Nutrients of the default serving"
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "description": "± percent on energy (estimates, cooking, portion size)"
+          },
+          "quality": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "USDA_SR, IFCT2017, label, estimated; recipes: computed"
+              },
+              "grade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "grade"
+            ]
+          },
+          "costTier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "onion_garlic",
+                "root_vegetable",
+                "mushroom",
+                "beef",
+                "pork",
+                "non_halal_meat",
+                "lactose",
+                "honey",
+                "gelatin",
+                "alcohol",
+                "caffeine",
+                "high_mercury_fish",
+                "raw_or_undercooked",
+                "unpasteurised",
+                "added_sugar"
+              ]
+            }
+          },
+          "servings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "grams": {
+                  "type": "number"
+                },
+                "default": {
+                  "type": "boolean"
+                },
+                "nutrients": {
+                  "$ref": "#/components/schemas/Nutrients"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "grams",
+                "default",
+                "nutrients"
+              ]
+            }
+          },
+          "per100g": {
+            "$ref": "#/components/schemas/Nutrients"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data source reference (foods)"
+          },
+          "recipe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "cuisines": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "north_indian",
+                    "south_indian",
+                    "punjabi",
+                    "gujarati",
+                    "maharashtrian",
+                    "bengali",
+                    "rajasthani",
+                    "kerala",
+                    "tamil",
+                    "andhra_telangana",
+                    "kashmiri",
+                    "goan",
+                    "northeast",
+                    "bihari",
+                    "odia",
+                    "continental"
+                  ]
+                }
+              },
+              "mealSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime"
+                  ]
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "high_protein",
+                    "high_fibre",
+                    "no_cook",
+                    "quick",
+                    "tiffin_friendly",
+                    "one_pot",
+                    "fermented",
+                    "festive",
+                    "kid_friendly",
+                    "low_oil",
+                    "pre_workout",
+                    "post_workout"
+                  ]
+                }
+              },
+              "prepMinutes": {
+                "type": "integer"
+              },
+              "yieldServings": {
+                "type": "number"
+              },
+              "cookedYieldGrams": {
+                "type": "number"
+              },
+              "ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "grams": {
+                      "type": "number",
+                      "description": "Raw grams for the whole recipe"
+                    },
+                    "optional": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "foodId",
+                    "slug",
+                    "name",
+                    "grams",
+                    "optional"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "cuisines",
+              "mealSlots",
+              "tags",
+              "prepMinutes",
+              "yieldServings",
+              "cookedYieldGrams",
+              "ingredients",
+              "steps"
+            ]
+          },
+          "safeForUser": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null before onboarding is complete"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "diet",
+                    "allergen",
+                    "not_jain",
+                    "restriction",
+                    "pregnancy",
+                    "alcohol"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "message"
+              ]
+            }
+          },
+          "display": {
+            "$ref": "#/components/schemas/NutritionDisplay"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "slug",
+          "name",
+          "category",
+          "role",
+          "dietType",
+          "jainFriendly",
+          "allergens",
+          "serving",
+          "perServing",
+          "uncertaintyPct",
+          "quality",
+          "costTier",
+          "aliases",
+          "flags",
+          "servings",
+          "per100g",
+          "reference",
+          "recipe",
+          "safeForUser",
+          "reasons",
+          "display"
+        ]
+      },
+      "NutritionDisplay": {
+        "type": "object",
+        "properties": {
+          "showCalorieNumbers": {
+            "type": "boolean",
+            "description": "False when health screening asks to hide calorie numbers: show portions, not kcal"
+          },
+          "showWaterTarget": {
+            "type": "boolean",
+            "description": "False when fluid intake should follow a doctor’s advice"
+          }
+        },
+        "required": [
+          "showCalorieNumbers",
+          "showWaterTarget"
+        ]
+      },
+      "MealPlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "template",
+              "template_adjusted",
+              "ai",
+              "ai_adjusted"
+            ]
+          },
+          "weekStart": {
+            "type": "string",
+            "description": "Monday, YYYY-MM-DD in your time zone"
+          },
+          "weekEnd": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "etag": {
+            "type": "string",
+            "description": "Send as If-Match when changing the plan"
+          },
+          "plannerVersion": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Your targets changed after this plan was built; regenerate to follow them"
+          },
+          "display": {
+            "$ref": "#/components/schemas/NutritionDisplay"
+          },
+          "targets": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "waterMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "waterMl"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "localDate": {
+                  "type": "string"
+                },
+                "weekday": {
+                  "type": "integer",
+                  "description": "0 = Sunday"
+                },
+                "training": {
+                  "type": "boolean"
+                },
+                "totals": {
+                  "$ref": "#/components/schemas/Nutrients"
+                },
+                "delta": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "proteinG": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kcal",
+                    "proteinG"
+                  ]
+                },
+                "meals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "enum": [
+                          "breakfast",
+                          "mid_morning",
+                          "lunch",
+                          "evening_snack",
+                          "dinner",
+                          "bedtime"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "targetKcal": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "totals": {
+                        "$ref": "#/components/schemas/Nutrients"
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "index": {
+                              "type": "integer"
+                            },
+                            "itemId": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "food",
+                                "recipe"
+                              ]
+                            },
+                            "slug": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "role": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "main",
+                                "staple",
+                                "side",
+                                "snack",
+                                "drink",
+                                "complete",
+                                null
+                              ]
+                            },
+                            "servingKey": {
+                              "type": "string"
+                            },
+                            "servingLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "quantity": {
+                              "type": "number",
+                              "description": "Number of servings"
+                            },
+                            "grams": {
+                              "type": "number"
+                            },
+                            "nutrients": {
+                              "$ref": "#/components/schemas/Nutrients"
+                            }
+                          },
+                          "required": [
+                            "index",
+                            "itemId",
+                            "kind",
+                            "slug",
+                            "name",
+                            "role",
+                            "servingKey",
+                            "servingLabel",
+                            "quantity",
+                            "grams",
+                            "nutrients"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "slot",
+                      "name",
+                      "targetKcal",
+                      "totals",
+                      "items"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "localDate",
+                "weekday",
+                "training",
+                "totals",
+                "delta",
+                "meals"
+              ]
+            }
+          },
+          "validation": {
+            "type": "object",
+            "properties": {
+              "valid": {
+                "type": "boolean"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "item_unknown",
+                        "item_unsafe",
+                        "serving_unknown",
+                        "quantity_invalid",
+                        "slot_empty",
+                        "slot_duplicate",
+                        "meal_too_many_items",
+                        "day_below_floor",
+                        "day_kcal_off_target",
+                        "protein_below_target",
+                        "fibre_below_target",
+                        "sodium_high",
+                        "item_disliked",
+                        "recipe_repeated",
+                        "over_budget",
+                        "slot_missing",
+                        "slot_not_in_profile"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "path",
+                    "message"
+                  ]
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "item_unknown",
+                        "item_unsafe",
+                        "serving_unknown",
+                        "quantity_invalid",
+                        "slot_empty",
+                        "slot_duplicate",
+                        "meal_too_many_items",
+                        "day_below_floor",
+                        "day_kcal_off_target",
+                        "protein_below_target",
+                        "fibre_below_target",
+                        "sodium_high",
+                        "item_disliked",
+                        "recipe_repeated",
+                        "over_budget",
+                        "slot_missing",
+                        "slot_not_in_profile"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "path",
+                    "message"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "valid",
+              "errors",
+              "warnings"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "slot_unfilled",
+                    "day_kcal_off_target",
+                    "protein_below_target",
+                    "variety_relaxed",
+                    "budget_relaxed",
+                    "dislikes_relaxed"
+                  ]
+                },
+                "localDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "slot": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime",
+                    null
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "localDate",
+                "slot",
+                "message"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "source",
+          "weekStart",
+          "weekEnd",
+          "version",
+          "etag",
+          "plannerVersion",
+          "stale",
+          "display",
+          "targets",
+          "days",
+          "validation",
+          "notes",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MealPlanList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "archived"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "template",
+                    "template_adjusted",
+                    "ai",
+                    "ai_adjusted"
+                  ]
+                },
+                "weekStart": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "source",
+                "weekStart",
+                "version",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "MealPlanDay": {
+        "type": "object",
+        "properties": {
+          "localDate": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "integer",
+            "description": "0 = Sunday"
+          },
+          "training": {
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Nutrients"
+          },
+          "delta": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "proteinG": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG"
+            ]
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "targetKcal": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "totals": {
+                  "$ref": "#/components/schemas/Nutrients"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "integer"
+                      },
+                      "itemId": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "food",
+                          "recipe"
+                        ]
+                      },
+                      "slug": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "role": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "main",
+                          "staple",
+                          "side",
+                          "snack",
+                          "drink",
+                          "complete",
+                          null
+                        ]
+                      },
+                      "servingKey": {
+                        "type": "string"
+                      },
+                      "servingLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "description": "Number of servings"
+                      },
+                      "grams": {
+                        "type": "number"
+                      },
+                      "nutrients": {
+                        "$ref": "#/components/schemas/Nutrients"
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "itemId",
+                      "kind",
+                      "slug",
+                      "name",
+                      "role",
+                      "servingKey",
+                      "servingLabel",
+                      "quantity",
+                      "grams",
+                      "nutrients"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "slot",
+                "name",
+                "targetKcal",
+                "totals",
+                "items"
+              ]
+            }
+          },
+          "planId": {
+            "type": "string"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "display": {
+            "$ref": "#/components/schemas/NutritionDisplay"
+          },
+          "targets": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "waterMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "waterMl"
+            ]
+          }
+        },
+        "required": [
+          "localDate",
+          "weekday",
+          "training",
+          "totals",
+          "delta",
+          "meals",
+          "planId",
+          "etag",
+          "version",
+          "display",
+          "targets"
+        ]
+      },
+      "ShoppingList": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "cereal",
+                    "millet",
+                    "pulse",
+                    "vegetable",
+                    "leafy_vegetable",
+                    "root_tuber",
+                    "fruit",
+                    "dairy",
+                    "egg",
+                    "meat",
+                    "poultry",
+                    "fish",
+                    "seafood",
+                    "nut_seed",
+                    "oil_fat",
+                    "sugar_sweet",
+                    "spice_condiment",
+                    "beverage",
+                    "packaged"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "foodId": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "grams": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "foodId",
+                      "slug",
+                      "name",
+                      "grams"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "category",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "planId",
+          "from",
+          "to",
+          "days",
+          "groups"
+        ]
+      },
+      "MealAlternatives": {
+        "type": "object",
+        "properties": {
+          "original": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "itemId": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "food",
+                  "recipe"
+                ]
+              },
+              "servingKey": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "number",
+                "description": "Number of servings"
+              },
+              "grams": {
+                "type": "number"
+              },
+              "nutrients": {
+                "$ref": "#/components/schemas/Nutrients"
+              }
+            },
+            "required": [
+              "index",
+              "itemId",
+              "kind",
+              "servingKey",
+              "quantity",
+              "grams",
+              "nutrients"
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer"
+                },
+                "itemId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "food",
+                    "recipe"
+                  ]
+                },
+                "servingKey": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number",
+                  "description": "Number of servings"
+                },
+                "grams": {
+                  "type": "number"
+                },
+                "nutrients": {
+                  "$ref": "#/components/schemas/Nutrients"
+                },
+                "item": {
+                  "$ref": "#/components/schemas/FoodItemSummary"
+                },
+                "kcalDeltaPct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "proteinDeltaG": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "index",
+                "itemId",
+                "kind",
+                "servingKey",
+                "quantity",
+                "grams",
+                "nutrients",
+                "item",
+                "kcalDeltaPct",
+                "proteinDeltaG"
+              ]
+            }
+          }
+        },
+        "required": [
+          "original",
+          "alternatives"
+        ]
+      },
+      "FoodItemSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "recipe"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cereal",
+              "millet",
+              "pulse",
+              "vegetable",
+              "leafy_vegetable",
+              "root_tuber",
+              "fruit",
+              "dairy",
+              "egg",
+              "meat",
+              "poultry",
+              "fish",
+              "seafood",
+              "nut_seed",
+              "oil_fat",
+              "sugar_sweet",
+              "spice_condiment",
+              "beverage",
+              "packaged",
+              null
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "main",
+              "staple",
+              "side",
+              "snack",
+              "drink",
+              "complete",
+              null
+            ]
+          },
+          "dietType": {
+            "type": "string",
+            "enum": [
+              "vegetarian",
+              "eggetarian",
+              "non_vegetarian",
+              "vegan"
+            ]
+          },
+          "jainFriendly": {
+            "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "milk",
+                "gluten",
+                "peanut",
+                "tree_nut",
+                "soy",
+                "egg",
+                "fish",
+                "shellfish",
+                "sesame",
+                "mustard"
+              ]
+            }
+          },
+          "serving": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "grams": {
+                "type": "number"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "grams",
+              "default"
+            ],
+            "description": "Default serving"
+          },
+          "perServing": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "sugarG": {
+                "type": "number"
+              },
+              "sodiumMg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "sugarG",
+              "sodiumMg"
+            ],
+            "description": "Nutrients of the default serving"
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "description": "± percent on energy (estimates, cooking, portion size)"
+          },
+          "quality": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "USDA_SR, IFCT2017, label, estimated; recipes: computed"
+              },
+              "grade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "grade"
+            ]
+          },
+          "costTier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "slug",
+          "name",
+          "category",
+          "role",
+          "dietType",
+          "jainFriendly",
+          "allergens",
+          "serving",
+          "perServing",
+          "uncertaintyPct",
+          "quality",
+          "costTier"
+        ]
+      },
+      "MealSwapRequest": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "description": "One of the alternatives"
+          }
+        },
+        "required": [
+          "itemId"
+        ],
+        "additionalProperties": false
+      },
+      "MealPortionRequest": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "description": "Number of servings"
+          },
+          "servingKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "NutritionSyncResult": {
+        "type": "object",
+        "properties": {
+          "foodResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "entry": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "slot": {
+                      "type": "string",
+                      "enum": [
+                        "breakfast",
+                        "mid_morning",
+                        "lunch",
+                        "evening_snack",
+                        "dinner",
+                        "bedtime"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "food",
+                        "recipe",
+                        "custom"
+                      ]
+                    },
+                    "itemId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "slug": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "servingKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "servingLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "grams": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nutrients": {
+                      "type": "object",
+                      "properties": {
+                        "kcal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+                        },
+                        "proteinG": {
+                          "type": "number"
+                        },
+                        "carbsG": {
+                          "type": "number"
+                        },
+                        "fatG": {
+                          "type": "number"
+                        },
+                        "fibreG": {
+                          "type": "number"
+                        },
+                        "sugarG": {
+                          "type": "number"
+                        },
+                        "sodiumMg": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kcal",
+                        "proteinG",
+                        "carbsG",
+                        "fatG",
+                        "fibreG",
+                        "sugarG",
+                        "sodiumMg"
+                      ],
+                      "description": "Server-computed snapshot at log time"
+                    },
+                    "uncertaintyPct": {
+                      "type": "number"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "plan",
+                        "search",
+                        "quick_add",
+                        "recent"
+                      ]
+                    },
+                    "planId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "loggedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "clientId",
+                    "localDate",
+                    "slot",
+                    "kind",
+                    "itemId",
+                    "slug",
+                    "name",
+                    "servingKey",
+                    "servingLabel",
+                    "quantity",
+                    "grams",
+                    "nutrients",
+                    "uncertaintyPct",
+                    "source",
+                    "planId",
+                    "loggedAt",
+                    "deleted",
+                    "updatedAt"
+                  ],
+                  "description": "The stored entry (server nutrients); null when rejected"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clientId",
+                "status",
+                "id",
+                "entry",
+                "errors"
+              ]
+            }
+          },
+          "waterResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clientId",
+                "status",
+                "id",
+                "errors"
+              ]
+            }
+          }
+        },
+        "required": [
+          "foodResults",
+          "waterResults"
+        ]
+      },
+      "NutritionSyncRequest": {
+        "type": "object",
+        "properties": {
+          "foodEntries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime"
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "food",
+                    "recipe",
+                    "custom"
+                  ]
+                },
+                "itemId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{24}$",
+                  "description": "Food or recipe id (not for custom)"
+                },
+                "servingKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "Default serving if omitted"
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 20
+                },
+                "customName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "nutrients": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "proteinG": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "carbsG": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "fatG": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "fibreG": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "sugarG": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "sodiumMg": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20000
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Quick add only, per 1 quantity. Library items are always recomputed by the server."
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "plan",
+                    "search",
+                    "quick_add",
+                    "recent"
+                  ]
+                },
+                "planId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{24}$"
+                },
+                "loggedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "deleted": {
+                  "type": "boolean",
+                  "description": "true = delete (tombstone)"
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "clientId",
+                "slot",
+                "kind",
+                "quantity",
+                "source",
+                "loggedAt",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "waterEntries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "ml": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                },
+                "loggedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "clientId",
+                "ml",
+                "loggedAt",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "foodEntries": [
+            {
+              "clientId": "01JFZ3W8T6Q2V9X4K7M1N5P8RD",
+              "localDate": "2026-12-24",
+              "slot": "breakfast",
+              "kind": "recipe",
+              "itemId": "665f1c2e8a1b2c3d4e5f6a7b",
+              "servingKey": "plate",
+              "quantity": 1,
+              "source": "search",
+              "loggedAt": "2026-12-24T02:30:00.000Z",
+              "clientUpdatedAt": "2026-12-24T02:30:00.000Z"
+            }
+          ],
+          "waterEntries": [
+            {
+              "clientId": "01JFZ3W8T6Q2V9X4K7M1N5P8RE",
+              "ml": 250,
+              "loggedAt": "2026-12-24T03:00:00.000Z",
+              "clientUpdatedAt": "2026-12-24T03:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "NutritionDay": {
+        "type": "object",
+        "properties": {
+          "localDate": {
+            "type": "string"
+          },
+          "display": {
+            "$ref": "#/components/schemas/NutritionDisplay"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Nutrients"
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "description": "Show as \"≈ 1,840 kcal ± 9%\""
+          },
+          "kcalRange": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ]
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "consumed": {
+                    "type": "number"
+                  },
+                  "target": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "consumed",
+                  "target",
+                  "remaining",
+                  "pct"
+                ]
+              },
+              "proteinG": {
+                "type": "object",
+                "properties": {
+                  "consumed": {
+                    "type": "number"
+                  },
+                  "target": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "consumed",
+                  "target",
+                  "remaining",
+                  "pct"
+                ]
+              },
+              "carbsG": {
+                "type": "object",
+                "properties": {
+                  "consumed": {
+                    "type": "number"
+                  },
+                  "target": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "consumed",
+                  "target",
+                  "remaining",
+                  "pct"
+                ]
+              },
+              "fatG": {
+                "type": "object",
+                "properties": {
+                  "consumed": {
+                    "type": "number"
+                  },
+                  "target": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "consumed",
+                  "target",
+                  "remaining",
+                  "pct"
+                ]
+              },
+              "fibreG": {
+                "type": "object",
+                "properties": {
+                  "consumed": {
+                    "type": "number"
+                  },
+                  "target": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "consumed",
+                  "target",
+                  "remaining",
+                  "pct"
+                ]
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG"
+            ]
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "mid_morning",
+                    "lunch",
+                    "evening_snack",
+                    "dinner",
+                    "bedtime"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodLogEntry"
+                  }
+                },
+                "totals": {
+                  "$ref": "#/components/schemas/Nutrients"
+                }
+              },
+              "required": [
+                "slot",
+                "name",
+                "entries",
+                "totals"
+              ]
+            }
+          },
+          "water": {
+            "type": "object",
+            "properties": {
+              "ml": {
+                "type": "number"
+              },
+              "targetMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "ml": {
+                      "type": "number"
+                    },
+                    "loggedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "clientId",
+                    "ml",
+                    "loggedAt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "ml",
+              "targetMl",
+              "entries"
+            ]
+          },
+          "planned": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "planId": {
+                "type": "string"
+              },
+              "meals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slot": {
+                      "type": "string",
+                      "enum": [
+                        "breakfast",
+                        "mid_morning",
+                        "lunch",
+                        "evening_snack",
+                        "dinner",
+                        "bedtime"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "logged": {
+                      "type": "boolean"
+                    },
+                    "totals": {
+                      "$ref": "#/components/schemas/Nutrients"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "index": {
+                            "type": "integer"
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "food",
+                              "recipe"
+                            ]
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "servingKey": {
+                            "type": "string"
+                          },
+                          "servingLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "description": "Number of servings"
+                          },
+                          "grams": {
+                            "type": "number"
+                          },
+                          "nutrients": {
+                            "$ref": "#/components/schemas/Nutrients"
+                          }
+                        },
+                        "required": [
+                          "index",
+                          "itemId",
+                          "kind",
+                          "name",
+                          "servingKey",
+                          "servingLabel",
+                          "quantity",
+                          "grams",
+                          "nutrients"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "slot",
+                    "name",
+                    "logged",
+                    "totals",
+                    "items"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "planId",
+              "meals"
+            ]
+          }
+        },
+        "required": [
+          "localDate",
+          "display",
+          "totals",
+          "uncertaintyPct",
+          "kcalRange",
+          "progress",
+          "meals",
+          "water",
+          "planned"
+        ]
+      },
+      "FoodLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "mid_morning",
+              "lunch",
+              "evening_snack",
+              "dinner",
+              "bedtime"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "recipe",
+              "custom"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servingKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servingLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "grams": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "nutrients": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "sugarG": {
+                "type": "number"
+              },
+              "sodiumMg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "sugarG",
+              "sodiumMg"
+            ],
+            "description": "Server-computed snapshot at log time"
+          },
+          "uncertaintyPct": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "search",
+              "quick_add",
+              "recent"
+            ]
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "localDate",
+          "slot",
+          "kind",
+          "itemId",
+          "slug",
+          "name",
+          "servingKey",
+          "servingLabel",
+          "quantity",
+          "grams",
+          "nutrients",
+          "uncertaintyPct",
+          "source",
+          "planId",
+          "loggedAt",
+          "deleted",
+          "updatedAt"
+        ]
+      },
+      "LogPlannedMealRequest": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "One ULID for the meal; item ids are derived from it"
+          },
+          "planId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "localDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "mid_morning",
+              "lunch",
+              "evening_snack",
+              "dinner",
+              "bedtime"
+            ]
+          },
+          "loggedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "clientId",
+          "localDate",
+          "slot"
+        ],
+        "additionalProperties": false
+      },
+      "RecentFoods": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "food",
+                    "recipe"
+                  ]
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "cereal",
+                    "millet",
+                    "pulse",
+                    "vegetable",
+                    "leafy_vegetable",
+                    "root_tuber",
+                    "fruit",
+                    "dairy",
+                    "egg",
+                    "meat",
+                    "poultry",
+                    "fish",
+                    "seafood",
+                    "nut_seed",
+                    "oil_fat",
+                    "sugar_sweet",
+                    "spice_condiment",
+                    "beverage",
+                    "packaged",
+                    null
+                  ]
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "main",
+                    "staple",
+                    "side",
+                    "snack",
+                    "drink",
+                    "complete",
+                    null
+                  ]
+                },
+                "dietType": {
+                  "type": "string",
+                  "enum": [
+                    "vegetarian",
+                    "eggetarian",
+                    "non_vegetarian",
+                    "vegan"
+                  ]
+                },
+                "jainFriendly": {
+                  "type": "boolean"
+                },
+                "allergens": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "milk",
+                      "gluten",
+                      "peanut",
+                      "tree_nut",
+                      "soy",
+                      "egg",
+                      "fish",
+                      "shellfish",
+                      "sesame",
+                      "mustard"
+                    ]
+                  }
+                },
+                "serving": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "grams": {
+                      "type": "number"
+                    },
+                    "default": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "grams",
+                    "default"
+                  ],
+                  "description": "Default serving"
+                },
+                "perServing": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "null when calorie numbers are hidden for this user (display.showCalorieNumbers)"
+                    },
+                    "proteinG": {
+                      "type": "number"
+                    },
+                    "carbsG": {
+                      "type": "number"
+                    },
+                    "fatG": {
+                      "type": "number"
+                    },
+                    "fibreG": {
+                      "type": "number"
+                    },
+                    "sugarG": {
+                      "type": "number"
+                    },
+                    "sodiumMg": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kcal",
+                    "proteinG",
+                    "carbsG",
+                    "fatG",
+                    "fibreG",
+                    "sugarG",
+                    "sodiumMg"
+                  ],
+                  "description": "Nutrients of the default serving"
+                },
+                "uncertaintyPct": {
+                  "type": "number",
+                  "description": "± percent on energy (estimates, cooking, portion size)"
+                },
+                "quality": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "description": "USDA_SR, IFCT2017, label, estimated; recipes: computed"
+                    },
+                    "grade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "grade"
+                  ]
+                },
+                "costTier": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "timesLogged": {
+                  "type": "integer"
+                },
+                "lastLoggedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lastServingKey": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastQuantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "slug",
+                "name",
+                "category",
+                "role",
+                "dietType",
+                "jainFriendly",
+                "allergens",
+                "serving",
+                "perServing",
+                "uncertaintyPct",
+                "quality",
+                "costTier",
+                "timesLogged",
+                "lastLoggedAt",
+                "lastServingKey",
+                "lastQuantity"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "NutritionHistory": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "display": {
+            "$ref": "#/components/schemas/NutritionDisplay"
+          },
+          "targets": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kcal": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "waterMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kcal",
+              "proteinG",
+              "waterMl"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "localDate": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "totals": {
+                  "$ref": "#/components/schemas/Nutrients"
+                },
+                "uncertaintyPct": {
+                  "type": "number"
+                },
+                "waterMl": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "localDate",
+                "entries",
+                "totals",
+                "uncertaintyPct",
+                "waterMl"
+              ]
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "display",
+          "targets",
+          "days"
         ]
       }
     },
@@ -10762,6 +14453,1635 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/foods": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "summary": "Search foods and recipes (public, cacheable; Hinglish and Hindi names work)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "food",
+                "recipe"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": false,
+            "name": "slot",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cereal",
+                "millet",
+                "pulse",
+                "vegetable",
+                "leafy_vegetable",
+                "root_tuber",
+                "fruit",
+                "dairy",
+                "egg",
+                "meat",
+                "poultry",
+                "fish",
+                "seafood",
+                "nut_seed",
+                "oil_fat",
+                "sugar_sweet",
+                "spice_condiment",
+                "beverage",
+                "packaged"
+              ]
+            },
+            "required": false,
+            "name": "category",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "suitableOnly",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foods and recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/foods/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "summary": "Food nutrition page (public, cacheable)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Food",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/recipes/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "summary": "Recipe page with ingredients, method and computed nutrition (public, cacheable)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/foods": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Search foods and recipes with safeForUser flags (diet, allergies, restrictions, screening)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "food",
+                "recipe"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": false,
+            "name": "slot",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cereal",
+                "millet",
+                "pulse",
+                "vegetable",
+                "leafy_vegetable",
+                "root_tuber",
+                "fruit",
+                "dairy",
+                "egg",
+                "meat",
+                "poultry",
+                "fish",
+                "seafood",
+                "nut_seed",
+                "oil_fat",
+                "sugar_sweet",
+                "spice_condiment",
+                "beverage",
+                "packaged"
+              ]
+            },
+            "required": false,
+            "name": "category",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "suitableOnly",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foods and recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/foods/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Food or recipe detail and whether it suits you",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Food or recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserFoodDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/current": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "This week's meal plan (built on first use each week, in your time zone; ETag header)",
+        "responses": {
+          "200": {
+            "description": "Meal plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Food library not ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/regenerate": {
+      "post": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Build a fresh plan for this week (different dishes, same rules)",
+        "responses": {
+          "201": {
+            "description": "New active plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your meal plans, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Meal plan with live validation (ETag header)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Meal plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/days/{date}": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One day of a meal plan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanDay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/shopping-list": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Raw ingredients for the plan (or a date range), grouped by category",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shopping list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/days/{date}/meals/{slot}/items/{index}/alternatives": {
+      "get": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Swap candidates with similar energy (±10%) and protein, best first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": true,
+            "name": "slot",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 20
+            },
+            "required": false,
+            "name": "index",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alternatives",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealAlternatives"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/days/{date}/meals/{slot}/items/{index}/swap": {
+      "post": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace an item with one of its alternatives (If-Match required)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": true,
+            "name": "slot",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 20
+            },
+            "required": false,
+            "name": "index",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "ETag from the last read of the meal plan"
+            },
+            "required": true,
+            "description": "ETag from the last read of the meal plan",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealSwapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plan is archived",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "PRECONDITION_FAILED: plan changed since it was read",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "MEAL_PLAN_INVALID: breaks a safety rule (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "PRECONDITION_REQUIRED: If-Match missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/days/{date}/meals/{slot}/items/{index}": {
+      "patch": {
+        "tags": [
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change the portion of an item (If-Match required)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": true,
+            "name": "slot",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 20
+            },
+            "required": false,
+            "name": "index",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "ETag from the last read of the meal plan"
+            },
+            "required": true,
+            "description": "ETag from the last read of the meal plan",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPortionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plan is archived",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "PRECONDITION_FAILED: plan changed since it was read",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "MEAL_PLAN_INVALID: breaks a safety rule (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "PRECONDITION_REQUIRED: If-Match missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/sync": {
+      "post": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Offline upload of food and water entries (Idempotency-Key required)",
+        "description": "Upserts by clientId (ULID); the later clientUpdatedAt wins; `deleted: true` is a tombstone. Nutrients of library items are recomputed by the server from itemId + servingKey + quantity.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "8–100 chars [A-Za-z0-9_-], one per upload attempt"
+            },
+            "required": true,
+            "description": "8–100 chars [A-Za-z0-9_-], one per upload attempt",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionSyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-entry results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED or IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/day": {
+      "get": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One day: entries by meal, totals ± uncertainty, progress vs targets, water and planned meals",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: today in your time zone"
+            },
+            "required": false,
+            "description": "Default: today in your time zone",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDay"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/log-planned-meal": {
+      "post": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "\"Ate as planned\": logs every item of a planned meal (idempotent by clientId)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogPlannedMealRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-entry results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/recent": {
+      "get": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Items you log most often (last 60 days)",
+        "responses": {
+          "200": {
+            "description": "Recent items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentFoods"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/history": {
+      "get": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Daily totals and water for a date range (at most 92 days)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/entries/{id}": {
+      "delete": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a food entry (kept as a tombstone for offline sync)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/nutrition/water/{id}": {
+      "delete": {
+        "tags": [
+          "Food logging"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a water entry",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
             "content": {
               "application/problem+json": {
                 "schema": {

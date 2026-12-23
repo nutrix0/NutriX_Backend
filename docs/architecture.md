@@ -62,6 +62,10 @@ Modules react to each other's changes through small hooks wired in `src/containe
 
 `src/engine/workout/` holds the pure plan builder, validator, progression and session maths; `src/modules/workouts/` wires them to MongoDB and HTTP. The published exercise library is cached in memory for 60 s per process. Plans are validated on every read against the live profile. See [workouts.md](workouts.md) and [ADR 0006](adr/0006-deterministic-workout-plans-and-offline-sync.md).
 
+## Nutrition
+
+`src/engine/nutrition/` holds the pure eligibility rules, recipe maths, meal planner, validator, swaps, shopping list and day totals; `src/modules/nutrition/` wires them to MongoDB and HTTP. The published food and recipe library is cached in memory for 60 s per process. `DietContextService` combines the onboarding diet answers, screening tags and current targets. Onboarding completion builds the first weekly plan through a `profiles.onChange` hook. See [nutrition.md](nutrition.md) and [ADR 0007](adr/0007-deterministic-meal-plans-and-food-logging.md).
+
 ## Errors
 
 `AppError(status, code, { detail, errors, headers })` and the `errors.*` helpers in `src/core/http/errors.ts`. Codes are part of the public API contract (see [api.md](api.md)).

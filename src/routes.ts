@@ -11,6 +11,7 @@ import { authRouter, registerAuthOpenApi } from './modules/auth/auth.routes.js';
 import { consentRouter, registerConsentOpenApi } from './modules/consents/consent.routes.js';
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
 import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
+import { nutritionRouter, registerNutritionOpenApi } from './modules/nutrition/nutrition.routes.js';
 import { profileRouter, registerProfileOpenApi } from './modules/profile/profile.routes.js';
 import { registerTargetsOpenApi, targetsRouter } from './modules/targets/targets.routes.js';
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
@@ -38,6 +39,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerHealthOpenApi(registry);
   registerTargetsOpenApi(registry);
   registerWorkoutOpenApi(registry);
+  registerNutritionOpenApi(registry);
   return registry;
 }
 
@@ -81,6 +83,16 @@ export function buildV1Router(deps: V1Dependencies): Router {
         sessions: s.workoutSessions,
         schedule: s.workoutSchedule,
         context: s.training,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+      }),
+    );
+    router.use(
+      nutritionRouter({
+        library: s.foods,
+        plans: s.mealPlans,
+        logs: s.foodLogs,
+        context: s.diet,
         requireAuth: s.requireAuth,
         limiter: deps.limiter,
       }),

@@ -22,6 +22,13 @@ import type { EmailOutbox } from './modules/email/email.outbox.js';
 import { HealthProfile } from './modules/health/health-profile.model.js';
 import { HealthProfileService } from './modules/health/health-profile.service.js';
 import { LegalDocuments } from './modules/legal/legal-documents.js';
+import { DietContextService } from './modules/nutrition/diet-context.js';
+import { FoodLogEntry, WaterEntry } from './modules/nutrition/food-log.model.js';
+import { FoodLogService } from './modules/nutrition/food-log.service.js';
+import { Food, Recipe } from './modules/nutrition/food.model.js';
+import { MealPlan } from './modules/nutrition/meal-plan.model.js';
+import { MealPlanService } from './modules/nutrition/meal-plan.service.js';
+import { NutritionLibrary } from './modules/nutrition/nutrition-library.js';
 import { Profile } from './modules/profile/profile.model.js';
 import { ProfileService } from './modules/profile/profile.service.js';
 import { FieldCipher } from './modules/security/field-cipher.js';
@@ -78,6 +85,10 @@ export interface Services {
   workoutPlans: WorkoutPlanService;
   workoutSessions: WorkoutSessionService;
   workoutSchedule: WorkoutScheduleService;
+  foods: NutritionLibrary;
+  diet: DietContextService;
+  mealPlans: MealPlanService;
+  foodLogs: FoodLogService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -166,6 +177,34 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
       logger.warn({ err, userId }, 'starter workout plan not created');
     }
   });
+  const foods = new NutritionLibrary({ foods: Food, recipes: Recipe });
+  const diet = new DietContextService({ profiles, health, targets, training });
+  const mealPlans = new MealPlanService({
+    model: MealPlan,
+    library: foods,
+    context: diet,
+    workoutPlans: WorkoutPlan,
+    transaction,
+    logger,
+  });
+  const foodLogs = new FoodLogService({
+    entries: FoodLogEntry,
+    water: WaterEntry,
+    plans: MealPlan,
+    library: foods,
+    context: diet,
+  });
+  // ...and this week's meal plan.
+  profiles.onChange(async (userId, change) => {
+    if (!change.completedNow) return;
+    try {
+      await mealPlans.ensureCurrentPlan(userId);
+    } catch (err) {
+      // Onboarding must not fail because of the plan; GET /meal-plans/current builds it later.
+      logger.warn({ err, userId }, 'first meal plan not created');
+    }
+  });
+
   // Withdrawing health consent erases health answers and every target computed from them.
   consents.onWithdraw('health_data_processing', async (userId) => {
     await health.deleteForUser(userId);
@@ -204,6 +243,10 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     workoutPlans,
     workoutSessions,
     workoutSchedule,
+    foods,
+    diet,
+    mealPlans,
+    foodLogs,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

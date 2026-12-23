@@ -34,33 +34,35 @@ All errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem detail
 
 Switch on `code`, never on `title` or `detail`.
 
-| Code                       | Status | When                                                                                     |
-| -------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`        | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`) |
-| `MALFORMED_JSON`           | 400    | Body isn't valid JSON                                                                    |
-| `UNAUTHORIZED`             | 401    | No access token sent (`WWW-Authenticate: Bearer`)                                        |
-| `TOKEN_EXPIRED`            | 401    | Access token expired: refresh, then retry once                                           |
-| `INVALID_TOKEN`            | 401    | Access token invalid or its session was revoked: sign in again                           |
-| `INVALID_REFRESH_TOKEN`    | 401    | Refresh token unknown, expired, revoked or reused: sign in again                         |
-| `INVALID_CREDENTIALS`      | 401    | Wrong email or password (also 400 for a wrong current password on change)                |
-| `INVALID_CODE`             | 400    | Emailed code wrong, expired, used, or out of attempts                                    |
-| `FORBIDDEN`                | 403    | Authenticated but not allowed (missing permission, suspended account)                    |
-| `AGE_RESTRICTED`           | 403    | Under 18                                                                                 |
-| `CONSENT_REQUIRED`         | 403    | The feature needs a consent the user hasn't granted (`detail` names it)                  |
-| `FEATURE_DISABLED`         | 404    | Feature not configured on this server (e.g. Google Sign-In)                              |
-| `EMAIL_ALREADY_REGISTERED` | 409    | An account with this email exists                                                        |
-| `NOTICE_VERSION_MISMATCH`  | 409    | The terms/privacy notice version sent isn't current: re-show the document                |
-| `CONSENT_NOT_WITHDRAWABLE` | 409    | `terms` / `privacy_notice` can only end by deleting the account                          |
-| `ONBOARDING_INCOMPLETE`    | 409    | Required onboarding steps missing (`errors` lists them)                                  |
-| `TOO_MANY_ATTEMPTS`        | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`     |
-| `NOT_FOUND`                | 404    | Resource doesn't exist (or isn't yours)                                                  |
-| `ROUTE_NOT_FOUND`          | 404    | No such endpoint                                                                         |
-| `CONFLICT`                 | 409    | State conflict (e.g. duplicate)                                                          |
-| `PAYLOAD_TOO_LARGE`        | 413    | Body over the limit                                                                      |
-| `UNSUPPORTED_MEDIA_TYPE`   | 415    | Unsupported body encoding/charset                                                        |
-| `RATE_LIMITED`             | 429    | Too many requests; honour `Retry-After` (seconds)                                        |
-| `INTERNAL`                 | 500    | Unexpected server error (quote `requestId` to support)                                   |
-| `SERVICE_UNAVAILABLE`      | 503    | A dependency is temporarily down; retry with backoff                                     |
+| Code                            | Status | When                                                                                     |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`             | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`) |
+| `MALFORMED_JSON`                | 400    | Body isn't valid JSON                                                                    |
+| `UNAUTHORIZED`                  | 401    | No access token sent (`WWW-Authenticate: Bearer`)                                        |
+| `TOKEN_EXPIRED`                 | 401    | Access token expired: refresh, then retry once                                           |
+| `INVALID_TOKEN`                 | 401    | Access token invalid or its session was revoked: sign in again                           |
+| `INVALID_REFRESH_TOKEN`         | 401    | Refresh token unknown, expired, revoked or reused: sign in again                         |
+| `INVALID_CREDENTIALS`           | 401    | Wrong email or password (also 400 for a wrong current password on change)                |
+| `INVALID_CODE`                  | 400    | Emailed code wrong, expired, used, or out of attempts                                    |
+| `FORBIDDEN`                     | 403    | Authenticated but not allowed (missing permission, suspended account)                    |
+| `AGE_RESTRICTED`                | 403    | Under 18                                                                                 |
+| `CONSENT_REQUIRED`              | 403    | The feature needs a consent the user hasn't granted (`detail` names it)                  |
+| `FEATURE_DISABLED`              | 404    | Feature not configured on this server (e.g. Google Sign-In)                              |
+| `EMAIL_ALREADY_REGISTERED`      | 409    | An account with this email exists                                                        |
+| `NOTICE_VERSION_MISMATCH`       | 409    | The terms/privacy notice version sent isn't current: re-show the document                |
+| `CONSENT_NOT_WITHDRAWABLE`      | 409    | `terms` / `privacy_notice` can only end by deleting the account                          |
+| `ONBOARDING_INCOMPLETE`         | 409    | Required onboarding steps missing (`errors` lists them)                                  |
+| `MEAL_PLAN_INVALID`             | 422    | A meal plan edit breaks a safety rule or isn't an offered alternative (`errors[].code`)  |
+| `NUTRITION_LIBRARY_UNAVAILABLE` | 503    | The food library isn't imported on this server yet; retry later                          |
+| `TOO_MANY_ATTEMPTS`             | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`     |
+| `NOT_FOUND`                     | 404    | Resource doesn't exist (or isn't yours)                                                  |
+| `ROUTE_NOT_FOUND`               | 404    | No such endpoint                                                                         |
+| `CONFLICT`                      | 409    | State conflict (e.g. duplicate)                                                          |
+| `PAYLOAD_TOO_LARGE`             | 413    | Body over the limit                                                                      |
+| `UNSUPPORTED_MEDIA_TYPE`        | 415    | Unsupported body encoding/charset                                                        |
+| `RATE_LIMITED`                  | 429    | Too many requests; honour `Retry-After` (seconds)                                        |
+| `INTERNAL`                      | 500    | Unexpected server error (quote `requestId` to support)                                   |
+| `SERVICE_UNAVAILABLE`           | 503    | A dependency is temporarily down; retry with backoff                                     |
 
 ## Idempotency and concurrency
 
@@ -77,47 +79,57 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 
 ## Current endpoints
 
-| Method       | Path                                           | Auth             | Purpose                                                                                        |
-| ------------ | ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
-| GET          | `/healthz`                                     | none             | Liveness: process is up                                                                        |
-| GET          | `/readyz`                                      | none             | Readiness: `mongo` and `redis` required, `worker` heartbeat informational. 503 when not ready  |
-| GET          | `/v1/config/app`                               | none             | `android.minVersion` (force update below), `android.latestVersion`, `maintenance`. Cached 30 s |
-| GET          | `/v1/openapi.json` · `/docs`                   | none             | OpenAPI 3.1 and Swagger UI (off in production unless `OPENAPI_ENABLED=true`)                   |
-| POST         | `/v1/auth/register`                            | none             | Email + password account (18+, current consent versions)                                       |
-| POST         | `/v1/auth/login`                               | none             | Sign in                                                                                        |
-| POST         | `/v1/auth/google`                              | none             | Sign in / sign up with a Google ID token                                                       |
-| POST         | `/v1/auth/refresh`                             | none             | Rotate refresh token, new access token                                                         |
-| POST         | `/v1/auth/logout`                              | none             | End the session of the given refresh token                                                     |
-| POST         | `/v1/auth/logout-all`                          | bearer           | End every session                                                                              |
-| POST         | `/v1/auth/email/verify/request` · `/confirm`   | bearer           | Email verification code                                                                        |
-| POST         | `/v1/auth/password/forgot` · `/reset`          | none             | Reset by emailed code (signs out everywhere)                                                   |
-| POST         | `/v1/auth/password/change`                     | bearer           | Change password (signs out other devices)                                                      |
-| GET / DELETE | `/v1/auth/sessions` · `/v1/auth/sessions/{id}` | bearer           | List devices / sign one out                                                                    |
-| GET / PATCH  | `/v1/me`                                       | bearer           | Account, onboarding summary; language, time zone, units                                        |
-| GET          | `/v1/legal/{doc}`                              | none             | `privacy-notice`, `terms`, `health-disclaimer` (markdown + version)                            |
-| GET          | `/v1/privacy/consents`                         | bearer           | State of every consent purpose                                                                 |
-| PUT          | `/v1/privacy/consents/{purpose}`               | bearer           | Grant or withdraw                                                                              |
-| GET          | `/v1/onboarding`                               | bearer           | Steps, progress, answers (localized)                                                           |
-| PATCH        | `/v1/onboarding/steps/{step}`                  | bearer           | Save one step                                                                                  |
-| POST         | `/v1/onboarding/complete`                      | bearer           | Finish onboarding                                                                              |
-| GET / PATCH  | `/v1/profile`                                  | bearer           | Fitness profile sections                                                                       |
-| GET          | `/v1/health-profile/questionnaire`             | none             | Health questions (localized)                                                                   |
-| GET / PUT    | `/v1/health-profile`                           | bearer + consent | Encrypted health answers and safety assessment                                                 |
-| GET          | `/v1/targets/current`                          | bearer           | Current targets (recomputed if stale) + safety summary                                         |
-| GET          | `/v1/targets/history`                          | bearer           | Past targets, newest first (`limit`, `cursor`)                                                 |
-| POST         | `/v1/targets/preview`                          | bearer           | What-if targets for changed inputs; nothing saved (60/min)                                     |
-| GET          | `/v1/public/exercises` · `/{slug}`             | none             | Exercise library for SEO pages (cacheable)                                                     |
-| GET          | `/v1/exercises` · `/{idOrSlug}` · `/history`   | bearer           | Library with `safeForUser`, exercise history with e1RM                                         |
-| GET          | `/v1/workout-plans/active` · `/` · `/{id}`     | bearer           | Plans with live validation (ETag)                                                              |
-| POST         | `/v1/workout-plans/from-template` · `/`        | bearer           | Build from profile / create custom                                                             |
-| PATCH        | `/v1/workout-plans/{id}`                       | bearer           | Edit (`If-Match` required)                                                                     |
-| POST         | `/v1/workout-plans/{id}/activate`              | bearer           | Make active                                                                                    |
-| GET / POST   | `/v1/workout-plans/{id}/items/{itemId}/…`      | bearer           | `alternatives` / `swap`                                                                        |
-| GET          | `/v1/workouts/today` · `calendar` · `volume`   | bearer           | Today's workout, calendar, weekly sets per muscle                                              |
-| GET          | `/v1/workouts/overload-suggestions`            | bearer           | Next-session targets                                                                           |
-| POST         | `/v1/workout-sessions/sync`                    | bearer + key     | Offline upload; `Idempotency-Key` required                                                     |
-| GET / DELETE | `/v1/workout-sessions` · `/{id}`               | bearer           | Logged sessions                                                                                |
-| GET          | `/v1/personal-records`                         | bearer           | Current records                                                                                |
+| Method             | Path                                                                                     | Auth             | Purpose                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| GET                | `/healthz`                                                                               | none             | Liveness: process is up                                                                        |
+| GET                | `/readyz`                                                                                | none             | Readiness: `mongo` and `redis` required, `worker` heartbeat informational. 503 when not ready  |
+| GET                | `/v1/config/app`                                                                         | none             | `android.minVersion` (force update below), `android.latestVersion`, `maintenance`. Cached 30 s |
+| GET                | `/v1/openapi.json` · `/docs`                                                             | none             | OpenAPI 3.1 and Swagger UI (off in production unless `OPENAPI_ENABLED=true`)                   |
+| POST               | `/v1/auth/register`                                                                      | none             | Email + password account (18+, current consent versions)                                       |
+| POST               | `/v1/auth/login`                                                                         | none             | Sign in                                                                                        |
+| POST               | `/v1/auth/google`                                                                        | none             | Sign in / sign up with a Google ID token                                                       |
+| POST               | `/v1/auth/refresh`                                                                       | none             | Rotate refresh token, new access token                                                         |
+| POST               | `/v1/auth/logout`                                                                        | none             | End the session of the given refresh token                                                     |
+| POST               | `/v1/auth/logout-all`                                                                    | bearer           | End every session                                                                              |
+| POST               | `/v1/auth/email/verify/request` · `/confirm`                                             | bearer           | Email verification code                                                                        |
+| POST               | `/v1/auth/password/forgot` · `/reset`                                                    | none             | Reset by emailed code (signs out everywhere)                                                   |
+| POST               | `/v1/auth/password/change`                                                               | bearer           | Change password (signs out other devices)                                                      |
+| GET / DELETE       | `/v1/auth/sessions` · `/v1/auth/sessions/{id}`                                           | bearer           | List devices / sign one out                                                                    |
+| GET / PATCH        | `/v1/me`                                                                                 | bearer           | Account, onboarding summary; language, time zone, units                                        |
+| GET                | `/v1/legal/{doc}`                                                                        | none             | `privacy-notice`, `terms`, `health-disclaimer` (markdown + version)                            |
+| GET                | `/v1/privacy/consents`                                                                   | bearer           | State of every consent purpose                                                                 |
+| PUT                | `/v1/privacy/consents/{purpose}`                                                         | bearer           | Grant or withdraw                                                                              |
+| GET                | `/v1/onboarding`                                                                         | bearer           | Steps, progress, answers (localized)                                                           |
+| PATCH              | `/v1/onboarding/steps/{step}`                                                            | bearer           | Save one step                                                                                  |
+| POST               | `/v1/onboarding/complete`                                                                | bearer           | Finish onboarding                                                                              |
+| GET / PATCH        | `/v1/profile`                                                                            | bearer           | Fitness profile sections                                                                       |
+| GET                | `/v1/health-profile/questionnaire`                                                       | none             | Health questions (localized)                                                                   |
+| GET / PUT          | `/v1/health-profile`                                                                     | bearer + consent | Encrypted health answers and safety assessment                                                 |
+| GET                | `/v1/targets/current`                                                                    | bearer           | Current targets (recomputed if stale) + safety summary                                         |
+| GET                | `/v1/targets/history`                                                                    | bearer           | Past targets, newest first (`limit`, `cursor`)                                                 |
+| POST               | `/v1/targets/preview`                                                                    | bearer           | What-if targets for changed inputs; nothing saved (60/min)                                     |
+| GET                | `/v1/public/exercises` · `/{slug}`                                                       | none             | Exercise library for SEO pages (cacheable)                                                     |
+| GET                | `/v1/exercises` · `/{idOrSlug}` · `/history`                                             | bearer           | Library with `safeForUser`, exercise history with e1RM                                         |
+| GET                | `/v1/workout-plans/active` · `/` · `/{id}`                                               | bearer           | Plans with live validation (ETag)                                                              |
+| POST               | `/v1/workout-plans/from-template` · `/`                                                  | bearer           | Build from profile / create custom                                                             |
+| PATCH              | `/v1/workout-plans/{id}`                                                                 | bearer           | Edit (`If-Match` required)                                                                     |
+| POST               | `/v1/workout-plans/{id}/activate`                                                        | bearer           | Make active                                                                                    |
+| GET / POST         | `/v1/workout-plans/{id}/items/{itemId}/…`                                                | bearer           | `alternatives` / `swap`                                                                        |
+| GET                | `/v1/workouts/today` · `calendar` · `volume`                                             | bearer           | Today's workout, calendar, weekly sets per muscle                                              |
+| GET                | `/v1/workouts/overload-suggestions`                                                      | bearer           | Next-session targets                                                                           |
+| POST               | `/v1/workout-sessions/sync`                                                              | bearer + key     | Offline upload; `Idempotency-Key` required                                                     |
+| GET / DELETE       | `/v1/workout-sessions` · `/{id}`                                                         | bearer           | Logged sessions                                                                                |
+| GET                | `/v1/personal-records`                                                                   | bearer           | Current records                                                                                |
+| GET                | `/v1/public/foods` · `/{slug}` · `/v1/public/recipes/{slug}`                             | none             | Food and recipe library for SEO pages (cacheable)                                              |
+| GET                | `/v1/foods` · `/{idOrSlug}`                                                              | bearer           | Library with `safeForUser` and reasons                                                         |
+| GET                | `/v1/meal-plans/current` · `/` · `/{id}` · `/{id}/days/{date}`                           | bearer           | This week's plan (built on first use), history, one day (ETag)                                 |
+| POST               | `/v1/meal-plans/regenerate`                                                              | bearer           | Fresh plan for this week                                                                       |
+| GET                | `/v1/meal-plans/{id}/shopping-list`                                                      | bearer           | Ingredients for the plan or a date range                                                       |
+| GET / POST / PATCH | `/v1/meal-plans/{id}/days/{date}/meals/{slot}/items/{index}` · `/alternatives` · `/swap` | bearer           | Alternatives, swap, portion (`If-Match` required to change)                                    |
+| POST               | `/v1/nutrition/sync`                                                                     | bearer + key     | Offline food and water upload; `Idempotency-Key` required                                      |
+| POST               | `/v1/nutrition/log-planned-meal`                                                         | bearer           | Log a planned meal (idempotent by `clientId`)                                                  |
+| GET                | `/v1/nutrition/day` · `recent` · `history`                                               | bearer           | Day summary, most-logged items, daily totals                                                   |
+| DELETE             | `/v1/nutrition/entries/{id}` · `/water/{id}`                                             | bearer           | Delete a logged entry                                                                          |
 
 `/v1/config/app` values live in the `system_config` collection (keys `app.android.minVersion`, `app.android.latestVersion`, `app.maintenance`). They'll be editable from the admin dashboard in Phase 10. Until then, update them in MongoDB. Invalid values are ignored in favour of safe defaults.
 
