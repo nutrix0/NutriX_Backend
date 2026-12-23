@@ -82,8 +82,8 @@ export const PLAN_ISSUE_MESSAGES: Record<PlanIssueCode, LocalizedText> = {
     hi: '{muscle}: हफ़्ते में {sets} सेट सुझाए गए {max} से ज़्यादा हैं; रिकवरी पर असर पड़ सकता है।',
   },
   same_muscles_consecutive_days: {
-    en: 'The same muscles ({muscles}) are trained hard on back-to-back days.',
-    hi: 'एक ही मांसपेशियों ({muscles}) पर लगातार दो दिन ज़ोर है।',
+    en: 'The same muscles ({muscles}) are trained hard on back-to-back days ({days}).',
+    hi: 'एक ही मांसपेशियों ({muscles}) पर लगातार दो दिन ({days}) ज़ोर है।',
   },
   schedule_differs_from_profile: {
     en: 'This plan has {scheduled} days a week; your profile says {daysPerWeek}.',
@@ -126,9 +126,25 @@ export interface PlanIssueView extends PlanIssue {
   message: string;
 }
 
+const WEEKDAY_NAMES = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  hi: ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'],
+} as const;
+
+/** Display-only params derived from the issue (e.g. weekday numbers → names). */
+function displayParams(issue: PlanIssue, locale: Locale): PlanIssue['params'] {
+  const weekdays = issue.params?.weekdays;
+  if (!Array.isArray(weekdays)) return issue.params;
+  const names = WEEKDAY_NAMES[locale === 'hi' ? 'hi' : 'en'];
+  const days = (weekdays as readonly string[])
+    .map((d) => names[Number(d)] ?? d)
+    .join(locale === 'hi' ? ' और ' : ' and ');
+  return { ...issue.params, days };
+}
+
 export const issueView = (issue: PlanIssue, locale: Locale): PlanIssueView => ({
   ...issue,
-  message: format(localize(PLAN_ISSUE_MESSAGES[issue.code], locale), issue.params),
+  message: format(localize(PLAN_ISSUE_MESSAGES[issue.code], locale), displayParams(issue, locale)),
 });
 
 export const noteView = (code: BuilderNote, locale: Locale) => ({

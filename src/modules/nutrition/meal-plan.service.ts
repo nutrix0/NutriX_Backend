@@ -1,3 +1,4 @@
+import { PLANNER_VERSION } from '../../engine/nutrition/planner.js';
 import { Types } from 'mongoose';
 import { generationView, type PlanGeneration } from '../../ai/generation/provenance.js';
 import { AppError, ErrorCode, errors } from '../../core/http/errors.js';
@@ -607,7 +608,11 @@ export class MealPlanService {
       etag: mealEtagOf(plan),
       plannerVersion: plan.plannerVersion,
       generation: generationView(plan.generation),
-      stale: ctx.targetsComputedAt.getTime() > new Date(computedAt).getTime(),
+      // Out of date when targets changed since it was built, or when an unedited template plan came
+      // from an older planner (e.g. before sodium-aware planning in 1.1.0).
+      stale:
+        ctx.targetsComputedAt.getTime() > new Date(computedAt).getTime() ||
+        (plan.source === 'template' && plan.plannerVersion !== PLANNER_VERSION),
       display: ctx.display,
       targets: {
         kcal: show ? plan.targets.kcal : null,

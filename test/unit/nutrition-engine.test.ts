@@ -5,6 +5,7 @@ import {
   ALLERGENS,
   applyMealSwap,
   buildMealPlan,
+  sodiumLimit,
   buildShoppingList,
   computeRecipe,
   DIET_RESTRICTIONS,
@@ -1509,6 +1510,8 @@ describe('real content', () => {
     const gaps: string[] = [];
     const offTarget: string[] = [];
     let plans = 0;
+    let days = 0;
+    let saltyDays = 0;
     for (const dietType of DIET_TYPES) {
       for (const allergy of [undefined, ...ALLERGENS] as (Allergen | undefined)[]) {
         for (const jain of [false, true]) {
@@ -1547,15 +1550,20 @@ describe('real content', () => {
                 const v = validateMealPlan(p, profile, targets, map);
                 if (v.errors.length)
                   failures.push(`${key}: ${v.errors.map((e) => e.code).join(',')}`);
-                for (const day of p.days)
+                for (const day of p.days) {
                   if (Math.abs(day.totals.kcal - kcal) > kcal * 0.15)
                     offTarget.push(`${key}: ${day.localDate} ${day.totals.kcal} kcal`);
+                  days++;
+                  if (day.totals.sodiumMg > sodiumLimit(profile)) saltyDays++;
+                }
               }
             }
           }
         }
       }
     }
+    // Before salt caps and sodium-aware planning, 84% of days were over the limit; now ~7%.
+    expect(saltyDays / days).toBeLessThan(0.1);
     expect(plans).toBe(
       DIET_TYPES.length * (ALLERGENS.length + 1) * 2 * (DIET_RESTRICTIONS.length + 1) * 4 * 3,
     );

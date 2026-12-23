@@ -12,7 +12,7 @@ import { forGrams, roundNutrients, sumNutrients, ZERO, type Nutrients } from './
 import type { DietProfile, LibraryItem, NutritionTargets, RecipeInfo, Serving } from './types.js';
 import { SLOT_CALORIE_WEIGHT, SLOTS_FOR_MEALS, type MealSlot } from './vocab.js';
 
-export const PLANNER_VERSION = '1.0.0';
+export const PLANNER_VERSION = '1.1.0';
 
 /** Serving multipliers the planner uses. Swaps and manual edits may use quarter steps. */
 export const PORTION_STEPS = [0.5, 1, 1.5, 2, 2.5, 3] as const;
@@ -282,6 +282,11 @@ class Selector {
       });
   }
 
+  /** Whether a pick (e.g. from the AI layer) asked for this item in this meal. */
+  isPicked(localDate: string, slot: MealSlot, itemId: string): boolean {
+    return this.input.picks?.[pickKey(localDate, slot)]?.includes(itemId) ?? false;
+  }
+
   /** All safe items (preferences not applied), for protein and carb top-ups. */
   get all(): readonly Candidate[] {
     return this.safe;
@@ -324,6 +329,9 @@ class Selector {
       }
       if (item.tags.includes('high_protein')) score += 0.5;
     }
+    // Salty dishes are chosen less often (more strongly for low-salt diets).
+    const lowSalt = this.input.profile.restrictions.includes('low_salt');
+    score -= Math.min(4, sodiumPerKcal(item)) * (lowSalt ? 1.2 : 0.6);
     return score;
   }
 
@@ -541,6 +549,13 @@ export function buildMealPlan(input: PlannerInput): MealPlanResult {
       used,
       training: isTraining,
     });
+    meals = reduceSodium(meals, selector, byId, sodiumLimit(profile), {
+      dayIndex: d,
+      localDate,
+      used,
+      training: isTraining,
+    });
+    meals = balanceKcal(meals, byId, targets.kcal);
 
     const day = finishDay({ localDate, weekday, training: isTraining, meals }, targets);
     if (Math.abs(day.totals.kcal - targets.kcal) > targets.kcal * 0.1) {
@@ -566,6 +581,75 @@ export function buildMealPlan(input: PlannerInput): MealPlanResult {
     days,
     notes: dedupeNotes(notes),
   };
+}
+
+/** Sodium (mg) per kcal of an item; plain foods with almost no energy count as 20 kcal per 100 g. */
+export function sodiumPerKcal(item: LibraryItem): number {
+  return item.per100g.sodiumMg / Math.max(item.per100g.kcal, 20);
+}
+
+/** Daily sodium the planner aims to stay under (the validator warns above the same limits). */
+export const sodiumLimit = (profile: PlannerInput['profile']): number =>
+  profile.restrictions.includes('low_salt') ? 2000 : 2300;
+
+/**
+ * While the day is over the sodium limit, replace the saltiest dish with a less salty one of the
+ * same role in the same meal, portioned to the same energy. At most four swaps per day.
+ */
+function reduceSodium(
+  meals: PlannedMeal[],
+  selector: Selector,
+  byId: ReadonlyMap<string, LibraryItem>,
+  limitMg: number,
+  ctx: { dayIndex: number; localDate: string; used: Set<string>; training: boolean },
+): PlannedMeal[] {
+  let out = meals;
+  const tried = new Set<string>();
+  for (let pass = 0; pass < 4; pass++) {
+    const sodium = out.reduce((s, m) => s + m.totals.sodiumMg, 0);
+    if (sodium <= limitMg) break;
+    // Saltiest item first, but items asked for by picks only after every other item.
+    let worst:
+      { mealIndex: number; itemIndex: number; sodium: number; picked: boolean } | undefined;
+    out.forEach((m, mi) => {
+      m.items.forEach((it, ii) => {
+        const key = `${mi}:${ii}:${it.itemId}`;
+        if (tried.has(key)) return;
+        const picked = selector.isPicked(ctx.localDate, m.slot, it.itemId);
+        const better =
+          !worst ||
+          (worst.picked && !picked) ||
+          (worst.picked === picked && it.nutrients.sodiumMg > worst.sodium);
+        if (better) worst = { mealIndex: mi, itemIndex: ii, sodium: it.nutrients.sodiumMg, picked };
+      });
+    });
+    if (!worst) break;
+    const meal = out[worst.mealIndex];
+    const current = meal?.items[worst.itemIndex];
+    const original = current ? byId.get(current.itemId) : undefined;
+    if (!meal || !current || !original) break;
+    tried.add(`${worst.mealIndex}:${worst.itemIndex}:${current.itemId}`);
+    const density = sodiumPerKcal(original);
+    const replacement = selector.pick(
+      planRoles(original),
+      { ...ctx, slot: meal.slot },
+      (i) => i.id !== original.id && sodiumPerKcal(i) < density * 0.6,
+    );
+    if (!replacement) continue;
+    ctx.used.add(replacement.id);
+    const swapped = plannedItem(replacement, fitOne(replacement, current.nutrients.kcal));
+    // Keep the day's energy: only accept a portion close to the original's.
+    if (
+      Math.abs(swapped.nutrients.kcal - current.nutrients.kcal) >
+      Math.max(40, current.nutrients.kcal * 0.15)
+    ) {
+      ctx.used.delete(replacement.id);
+      continue;
+    }
+    const items = meal.items.map((it, i) => (i === worst?.itemIndex ? swapped : it));
+    out = out.map((m, i) => (i === worst?.mealIndex ? rebuild(m, items) : m));
+  }
+  return out;
 }
 
 function dedupeNotes(notes: PlannerNote[]): PlannerNote[] {
