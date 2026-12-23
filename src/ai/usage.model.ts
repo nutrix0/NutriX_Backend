@@ -21,6 +21,8 @@ const aiUsageSchema = new Schema(
     model: { type: String, required: true },
     promptVersion: { type: String, required: true },
     jobId: Schema.Types.ObjectId,
+    /** The coach reply (message id) a chat call produced. */
+    refId: Schema.Types.ObjectId,
     attempt: { type: String },
     outcome: { type: String, enum: AI_OUTCOMES, required: true },
     stopReason: String,
@@ -51,6 +53,7 @@ export interface AiUsageDoc {
   model: string;
   promptVersion: string;
   jobId?: Types.ObjectId;
+  refId?: Types.ObjectId;
   attempt?: string;
   outcome: AiOutcome;
   stopReason?: string;

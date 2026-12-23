@@ -6,6 +6,7 @@ import {
   type AiProvider,
   type AiUsage,
   type ChatEvent,
+  type ChatPart,
   type ChatRequest,
   type StructuredRequest,
   type StructuredResult,
@@ -39,7 +40,13 @@ export type ScriptStep =
       fail: Exclude<AiFailureReason, 'refused' | 'not_configured' | 'budget_exhausted'>;
       usage?: Partial<AiUsage>;
     }
-  | { chat: string[]; usage?: Partial<AiUsage> };
+  | {
+      /** Text deltas, then (with `tools`) tool calls and stopReason "tool_use". */
+      chat: string[];
+      tools?: { name: string; input: unknown; id?: string }[];
+      stopReason?: 'end_turn' | 'max_tokens';
+      usage?: Partial<AiUsage>;
+    };
 
 export type ScriptEntry =
   ScriptStep | ((req: StructuredRequest<unknown> | ChatRequest) => ScriptStep);
@@ -122,6 +129,7 @@ export class ScriptedProvider implements AiProvider {
         model: req.model,
         stopReason: 'refusal',
         refusalCategory: step.refuse,
+        content: [],
       };
       return;
     }
@@ -130,7 +138,19 @@ export class ScriptedProvider implements AiProvider {
       await Promise.resolve();
       yield { type: 'text', text };
     }
-    yield { type: 'done', usage, model: req.model, stopReason: 'end_turn', refusalCategory: null };
+    const content: ChatPart[] = step.chat.length
+      ? [{ type: 'text', text: step.chat.join('') }]
+      : [];
+    const calls = (step.tools ?? []).map((t, i) => ({
+      type: 'tool_use' as const,
+      id: t.id ?? `toolu_${String(this.calls.length)}_${String(i)}`,
+      name: t.name,
+      input: t.input,
+    }));
+    const stopReason = calls.length ? 'tool_use' : (step.stopReason ?? 'end_turn');
+    if (stopReason === 'tool_use') for (const call of calls) yield call;
+    content.push(...calls);
+    yield { type: 'done', usage, model: req.model, stopReason, refusalCategory: null, content };
   }
 }
 

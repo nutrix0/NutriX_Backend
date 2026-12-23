@@ -65,11 +65,41 @@ export interface StructuredResult<T> {
   stopReason: string;
 }
 
-export type ChatRequest = BaseRequest;
+/** A part of a chat message: text, a tool call by the model, or the app's answer to one. */
+export type ChatPart =
+  | { type: 'text'; text: string; cache?: boolean }
+  | { type: 'tool_use'; id: string; name: string; input: unknown }
+  | { type: 'tool_result'; toolUseId: string; content: string; isError?: boolean }
+  /** A provider block replayed verbatim (e.g. thinking blocks in a tool loop). */
+  | { type: 'opaque'; provider: string; block: unknown };
 
-/** Chat stream events. Tool calls will be added as further variants. */
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: ChatPart[];
+}
+
+/** A client tool the model may call. Inputs are validated against `input` before running. */
+export interface ChatTool {
+  name: string;
+  description: string;
+  input: z.ZodType;
+}
+
+export interface ChatRequest extends Omit<BaseRequest, 'messages'> {
+  /** Must end with a user message (no assistant prefill). */
+  messages: ChatMessage[];
+  /** Fresh per-request data sent after the cached system prompt (user summary, memories). */
+  context?: string;
+  tools?: readonly ChatTool[];
+}
+
+/**
+ * Chat stream events: text deltas, then (for `stopReason: "tool_use"`) one `tool_use` per call
+ * the model made, then `done`. Tool inputs are as parsed by the provider: validate them.
+ */
 export type ChatEvent =
   | { type: 'text'; text: string }
+  | { type: 'tool_use'; id: string; name: string; input: unknown }
   | {
       type: 'done';
       usage: AiUsage;
@@ -77,6 +107,8 @@ export type ChatEvent =
       stopReason: string;
       /** Set when the provider declined (stopReason "refusal"); partial text must be discarded. */
       refusalCategory: string | null;
+      /** The whole assistant turn, to send back unchanged when answering its tool calls. */
+      content: ChatPart[];
     };
 
 export const AI_FAILURE_REASONS = [

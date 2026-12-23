@@ -9,6 +9,7 @@ import {
   type ApiRegistry,
 } from './core/openapi/registry.js';
 import { authRouter, registerAuthOpenApi } from './modules/auth/auth.routes.js';
+import { coachRouter, registerCoachOpenApi } from './modules/coach/coach.routes.js';
 import { consentRouter, registerConsentOpenApi } from './modules/consents/consent.routes.js';
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
 import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
@@ -42,6 +43,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerWorkoutOpenApi(registry);
   registerNutritionOpenApi(registry);
   registerAiOpenApi(registry);
+  registerCoachOpenApi(registry);
   return registry;
 }
 
@@ -82,6 +84,15 @@ export function buildV1Router(deps: V1Dependencies): Router {
     // /meal-plans/generate.
     router.use(
       aiRouter({ generation: s.planGeneration, requireAuth: s.requireAuth, limiter: deps.limiter }),
+    );
+    router.use(
+      coachRouter({
+        coach: s.coach,
+        proposals: s.coachProposals,
+        memories: s.coachMemories,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+      }),
     );
     router.use(
       workoutRouter({

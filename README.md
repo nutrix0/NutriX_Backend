@@ -3,8 +3,9 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 6 (AI layer) built; AI is disabled until an `ANTHROPIC_API_KEY` is configured.**
-> Without a key every AI endpoint works and returns the standard plan. Phases 1–5 are below it.
+> **Status: Phase 6 (AI layer and coach chat) built; AI is disabled until an `ANTHROPIC_API_KEY` is
+> configured.** Without a key the plan endpoints return the standard plan, the coach answers safety
+> messages and returns `503 AI_UNAVAILABLE` otherwise. Phases 1–5 are below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
 
@@ -15,6 +16,7 @@ Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, 
 | Provider layer | `AiProvider` with a Claude adapter (structured output, prompt caching, refusals, server-side fallback, streaming) and a disabled provider when no key is set                         |
 | Plan jobs      | `POST /v1/meal-plans/generate` and `/v1/workout-plans/generate` → BullMQ job; model picks from a safe catalogue, engine builds, validator gates; repair → escalation → standard plan |
 | Cost controls  | Per-tier quotas on Redis (429 `AI_QUOTA_EXCEEDED`), daily budget breaker, `ai_usage` ledger of every call, `GET /v1/ai/status`                                                       |
+| Coach chat     | `/v1/coach/*`: conversations, streamed replies (SSE or JSON), 7 read-only tools, `propose_plan_change` cards the user accepts or rejects, consented memories                         |
 | Safety         | Deterministic chat pre-screen (self-harm, severe symptoms, pregnancy warning signs, eating disorders, drug misuse; en/hi/Hinglish) with fixed helpline responses                     |
 | Quality        | Tests use a scripted provider and a fake `fetch`: no key, no network, no cost. Live evals are opt-in (`RUN_LIVE_EVALS=1 npm run evals`)                                              |
 

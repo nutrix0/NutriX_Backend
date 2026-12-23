@@ -55,6 +55,9 @@ Switch on `code`, never on `title` or `detail`.
 | `MEAL_PLAN_INVALID`             | 422    | A meal plan edit breaks a safety rule or isn't an offered alternative (`errors[].code`)                                                               |
 | `NUTRITION_LIBRARY_UNAVAILABLE` | 503    | The food library isn't imported on this server yet; retry later                                                                                       |
 | `AI_QUOTA_EXCEEDED`             | 429    | The AI allowance for this window is used up; `Retry-After` and `AI-Quota-Reset` (ISO time) say when it resets. The standard plan endpoints still work |
+| `AI_UNAVAILABLE`                | 503    | The coach can't answer: no AI key on the server, or the daily budget is spent (`Retry-After`). Nothing was stored; safety messages are still answered |
+| `PROPOSAL_EXPIRED`              | 409    | A coach suggestion is older than 7 days                                                                                                               |
+| `PROPOSAL_STALE`                | 409    | A coach suggestion no longer fits the current plan or profile; nothing was changed                                                                    |
 | `TOO_MANY_ATTEMPTS`             | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`                                                                  |
 | `NOT_FOUND`                     | 404    | Resource doesn't exist (or isn't yours)                                                                                                               |
 | `ROUTE_NOT_FOUND`               | 404    | No such endpoint                                                                                                                                      |
@@ -67,12 +70,12 @@ Switch on `code`, never on `title` or `detail`.
 
 ## Idempotency and concurrency
 
-- `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is **required** on `POST /v1/workout-sessions/sync`, `POST /v1/nutrition/sync`, `POST /v1/meal-plans/generate` and `POST /v1/workout-plans/generate` (and will be on payments). The first successful response is replayed for 24 h (`Idempotent-Replayed: true`); the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; while the first request runs, retries get `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After`.
+- `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is **required** on `POST /v1/workout-sessions/sync`, `POST /v1/nutrition/sync`, `POST /v1/meal-plans/generate`, `POST /v1/workout-plans/generate` and `POST /v1/coach/conversations/{id}/messages` (and will be on payments). Coach messages are idempotent by `clientMessageId`: a retry replays the stored reply (see [ai.md](ai.md#coach-chat)). The first successful response is replayed for 24 h (`Idempotent-Replayed: true`); the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; while the first request runs, retries get `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After`.
 - Plans return an `ETag`; `PATCH` needs `If-Match` (`428 PRECONDITION_REQUIRED` without it, `412 PRECONDITION_FAILED` if the plan changed).
 
 ## Rate limits
 
-A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI generation is limited to 10 requests/min, on top of the per-user AI quotas in [ai.md](ai.md#quotas). `/healthz` and `/readyz` are not limited.
+A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI generation is limited to 10 requests/min and coach messages to 20/min, on top of the per-user AI quotas in [ai.md](ai.md#quotas). `/healthz` and `/readyz` are not limited.
 
 ## Authentication
 
@@ -130,6 +133,11 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | GET                | `/v1/ai/status`                                                                          | bearer           | Whether AI is on (`reason`: `not_configured`, `budget_exhausted`), tier, quotas used           |
 | POST               | `/v1/meal-plans/generate` · `/v1/workout-plans/generate`                                 | bearer + key     | AI plan job (`202`, `Location`); needs `ai_processing` consent; standard plan if AI is off     |
 | GET                | `/v1/ai/jobs/{id}`                                                                       | bearer           | Job status, stage, progress and result (`planId`, `mode`, `fallbackReason`)                    |
+| GET / POST         | `/v1/coach/conversations`                                                                | bearer           | List (cursor) or start a conversation                                                          |
+| GET / DELETE       | `/v1/coach/conversations/{id}/messages` · `/v1/coach/conversations/{id}`                 | bearer           | Messages newest first (cursor); delete a conversation with its messages and suggestions        |
+| POST               | `/v1/coach/conversations/{id}/messages`                                                  | bearer + key     | Send a message; reply as SSE (`delta`, `tool`, `proposal`, `done`, `error`) or JSON            |
+| GET / POST         | `/v1/coach/proposals` · `/{id}/accept` · `/{id}/reject`                                  | bearer           | Coach suggestions; accept re-validates and applies, reject; expire after 7 days                |
+| GET / DELETE       | `/v1/coach/memories` · `/{id}`                                                           | bearer           | What the coach remembers (only with `ai_memory`); forget one or all                            |
 | POST               | `/v1/nutrition/sync`                                                                     | bearer + key     | Offline food and water upload; `Idempotency-Key` required                                      |
 | POST               | `/v1/nutrition/log-planned-meal`                                                         | bearer           | Log a planned meal (idempotent by `clientId`)                                                  |
 | GET                | `/v1/nutrition/day` · `recent` · `history`                                               | bearer           | Day summary, most-logged items, daily totals                                                   |

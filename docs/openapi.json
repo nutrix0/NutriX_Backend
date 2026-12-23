@@ -189,6 +189,9 @@
               "IDEMPOTENCY_IN_PROGRESS",
               "RATE_LIMITED",
               "AI_QUOTA_EXCEEDED",
+              "AI_UNAVAILABLE",
+              "PROPOSAL_EXPIRED",
+              "PROPOSAL_STALE",
               "SERVICE_UNAVAILABLE",
               "INTERNAL"
             ]
@@ -10966,6 +10969,690 @@
           "updatedAt": "2026-12-23T10:00:00.400Z",
           "finishedAt": "2026-12-23T10:00:00.400Z"
         }
+      },
+      "CoachConversationList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachConversation"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CoachConversation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "From the first message unless given"
+          },
+          "messageCount": {
+            "type": "integer"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "messageCount",
+          "lastMessageAt",
+          "createdAt"
+        ]
+      },
+      "CoachConversationCreate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "title": "Protein ideas"
+        }
+      },
+      "CoachMessageList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachMessage"
+            },
+            "description": "Newest first"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Older messages"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CoachMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "complete",
+              "failed"
+            ],
+            "description": "User messages: pending while answered, failed if the reply failed (resend to retry)"
+          },
+          "clientMessageId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replyTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Replies: the user message they answer"
+          },
+          "safety": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "escalate",
+                  "refuse"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "self_harm",
+                  "severe_symptoms",
+                  "pregnancy_warning",
+                  "eating_disorder",
+                  "drug_misuse"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "category"
+            ],
+            "description": "Set when the safety screen answered with a fixed response (no model call)"
+          },
+          "proposalIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "refused",
+              "max_tokens",
+              "tool_limit",
+              "interrupted",
+              "empty",
+              null
+            ],
+            "description": "Why the reply is not (only) the model’s own complete answer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "role",
+          "content",
+          "status",
+          "clientMessageId",
+          "replyTo",
+          "safety",
+          "proposalIds",
+          "note",
+          "createdAt"
+        ]
+      },
+      "CoachReply": {
+        "type": "object",
+        "properties": {
+          "userMessage": {
+            "$ref": "#/components/schemas/CoachMessage"
+          },
+          "message": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "conversationId": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "content": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "complete",
+                  "failed"
+                ],
+                "description": "User messages: pending while answered, failed if the reply failed (resend to retry)"
+              },
+              "clientMessageId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "replyTo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Replies: the user message they answer"
+              },
+              "safety": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "escalate",
+                      "refuse"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "self_harm",
+                      "severe_symptoms",
+                      "pregnancy_warning",
+                      "eating_disorder",
+                      "drug_misuse"
+                    ]
+                  }
+                },
+                "required": [
+                  "action",
+                  "category"
+                ],
+                "description": "Set when the safety screen answered with a fixed response (no model call)"
+              },
+              "proposalIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "refused",
+                  "max_tokens",
+                  "tool_limit",
+                  "interrupted",
+                  "empty",
+                  null
+                ],
+                "description": "Why the reply is not (only) the model’s own complete answer"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "conversationId",
+              "role",
+              "content",
+              "status",
+              "clientMessageId",
+              "replyTo",
+              "safety",
+              "proposalIds",
+              "note",
+              "createdAt"
+            ],
+            "description": "The coach reply as stored; replace any streamed text with it"
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachProposal"
+            }
+          },
+          "safety": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "escalate",
+                  "refuse"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "self_harm",
+                  "severe_symptoms",
+                  "pregnancy_warning",
+                  "eating_disorder",
+                  "drug_misuse"
+                ]
+              },
+              "response": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "hi": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "en",
+                  "hi"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "category",
+              "response"
+            ]
+          },
+          "usage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "calls": {
+                "type": "integer"
+              },
+              "inputTokens": {
+                "type": "integer"
+              },
+              "outputTokens": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "calls",
+              "inputTokens",
+              "outputTokens"
+            ]
+          },
+          "quota": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "feature": {
+                "type": "string",
+                "enum": [
+                  "meal_plan",
+                  "workout_plan",
+                  "coach_chat"
+                ]
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month"
+                ]
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "remaining": {
+                "type": "integer"
+              },
+              "resetAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Start of the next window (UTC)"
+              }
+            },
+            "required": [
+              "feature",
+              "period",
+              "limit",
+              "used",
+              "remaining",
+              "resetAt"
+            ],
+            "description": "The tightest coach_chat allowance after this message"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this is the stored reply to a retried message"
+          }
+        },
+        "required": [
+          "userMessage",
+          "message",
+          "proposals",
+          "safety",
+          "usage",
+          "quota",
+          "replayed"
+        ]
+      },
+      "CoachProposal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string",
+            "description": "The coach reply that made it"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "targets",
+              "meal_swap",
+              "exercise_swap"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected",
+              "expired",
+              "stale"
+            ]
+          },
+          "change": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The validated change (targets: goal/targetWeightKg/activityLevel; meal_swap; exercise_swap)"
+          },
+          "preview": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Card content computed by the engines: before → after, new targets and deltas"
+          },
+          "reason": {
+            "type": "string",
+            "description": "One sentence from the coach"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "staleReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "messageId",
+          "kind",
+          "status",
+          "change",
+          "preview",
+          "reason",
+          "expiresAt",
+          "decidedAt",
+          "staleReason",
+          "createdAt"
+        ],
+        "example": {
+          "id": "6769a1f0c2b4e8a1d0f3b2c1",
+          "conversationId": "6769a1f0c2b4e8a1d0f3b2c0",
+          "messageId": "6769a1f0c2b4e8a1d0f3b2c2",
+          "kind": "meal_swap",
+          "status": "pending",
+          "change": {
+            "kind": "meal_swap",
+            "planId": "6769a1f0c2b4e8a1d0f3b2b9",
+            "date": "2026-12-24",
+            "slot": "dinner",
+            "itemIndex": 0,
+            "fromItemId": "6769a1f0c2b4e8a1d0f3b2a1",
+            "newItemId": "6769a1f0c2b4e8a1d0f3b2a2"
+          },
+          "preview": {
+            "date": "2026-12-24",
+            "slot": "dinner",
+            "slotName": "Dinner",
+            "from": {
+              "itemId": "6769a1f0c2b4e8a1d0f3b2a1",
+              "name": "Aloo gobi"
+            },
+            "to": {
+              "itemId": "6769a1f0c2b4e8a1d0f3b2a2",
+              "name": "Palak paneer",
+              "kcalDeltaPct": 4.5,
+              "proteinDeltaG": 8.2
+            }
+          },
+          "reason": "Palak paneer adds protein to your dinner.",
+          "expiresAt": "2026-12-30T10:00:00.000Z",
+          "decidedAt": null,
+          "staleReason": null,
+          "createdAt": "2026-12-23T10:00:00.000Z"
+        }
+      },
+      "CoachMessageSend": {
+        "type": "object",
+        "properties": {
+          "clientMessageId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,64}$",
+            "description": "Client-generated id (e.g. a ULID); a retry with the same id replays the reply"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "clientMessageId",
+          "content"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "clientMessageId": "01JFZ8Q4W3M2N6P0R8S1T5V7X9",
+          "content": "Kal gym miss ho gaya, ab kya karun?"
+        }
+      },
+      "CoachProposalList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachProposal"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CoachProposalDecision": {
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/CoachProposal"
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Accept only: { targets } (current targets), { mealPlan } or { workoutPlan } after the change"
+          }
+        },
+        "required": [
+          "proposal"
+        ]
+      },
+      "CoachMemoryList": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the ai_memory consent is granted (new memories are kept)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachMemory"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "items"
+        ]
+      },
+      "CoachMemory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fact": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preference",
+              "routine",
+              "constraint",
+              "goal",
+              "other"
+            ]
+          },
+          "sourceMessageId": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fact",
+          "kind",
+          "sourceMessageId",
+          "conversationId",
+          "createdAt"
+        ]
       }
     },
     "parameters": {}
@@ -16778,6 +17465,676 @@
           },
           "503": {
             "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/conversations": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your coach conversations, most recent first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachConversationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a conversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachConversationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/conversations/{id}/messages": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Messages of a conversation, newest first (cursor pages back in time)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachMessageList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a message; the reply streams as server-sent events",
+        "description": "Server-sent events (default; send `Accept: application/json` for one JSON reply instead). Each event is `event: <name>` plus one `data:` line of JSON:\n\n- `delta` `{ text }`: reply text, in order. Append.\n- `tool` `{ id, name, ok }`: the coach used a read-only tool (or `propose_plan_change`).\n- `proposal` `CoachProposal`: a validated suggestion card (accept or reject it later).\n- `done` `CoachReply`: the stored user message and reply, proposals, usage and remaining quota. Replace the streamed text with `message.content` (it differs after a refusal).\n- `error` `{ code: \"AI_UNAVAILABLE\", reason, detail, retryable }`: the reply failed after the stream started. The message is marked `failed`; resend it with the same clientMessageId.\n\nLines starting with `:` are heartbeats. A safety-screened message gets one `delta` with the fixed response and `done` with `safety` set; no model is called.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "description": "Required. Retries reuse it with the same clientMessageId"
+            },
+            "required": true,
+            "description": "Required. Retries reuse it with the same clientMessageId",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachMessageSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply: an event stream (text/event-stream), or the finished CoachReply (application/json)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "delta, tool, proposal, done, error"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED or IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED: ai_processing consent not granted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_IN_PROGRESS: this message is still being answered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED: the id or key was used for another message",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "AI_QUOTA_EXCEEDED (Retry-After and AI-Quota-Reset headers) or RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI_UNAVAILABLE: no provider key on the server, or the daily budget is spent (Retry-After). Nothing is stored",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/conversations/{id}": {
+      "delete": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a conversation with its messages and suggestions (memories stay)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/proposals": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Coach suggestions (newest 50); pending ones expire after 7 days",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected",
+                "expired",
+                "stale"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proposals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/proposals/{id}/accept": {
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Accept a suggestion: re-validated, then applied through the normal plan and profile services",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PROPOSAL_EXPIRED, PROPOSAL_STALE (no longer valid for the current plan; nothing changed) or CONFLICT (already decided)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/proposals/{id}/reject": {
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reject a suggestion",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PROPOSAL_EXPIRED or CONFLICT (already decided)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/memories": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "What the coach remembers about you (only with the ai_memory consent)",
+        "responses": {
+          "200": {
+            "description": "Memories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachMemoryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Forget everything (withdrawing ai_memory consent does this too)",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coach/memories/{id}": {
+      "delete": {
+        "tags": [
+          "Coach"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Forget one memory",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
             "content": {
               "application/problem+json": {
                 "schema": {

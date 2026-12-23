@@ -27,6 +27,15 @@ import type { RevocationList } from './modules/auth/revocation.js';
 import { Session } from './modules/auth/session.model.js';
 import { SessionService } from './modules/auth/session.service.js';
 import { TokenService } from './modules/auth/tokens.js';
+import { CoachMemoryService } from './modules/coach/coach-memory.service.js';
+import { CoachProposalService } from './modules/coach/coach-proposals.service.js';
+import {
+  CoachConversation,
+  CoachMemory,
+  CoachMessage,
+  CoachProposal,
+} from './modules/coach/coach.models.js';
+import { CoachService } from './modules/coach/coach.service.js';
 import { Consent } from './modules/consents/consent.model.js';
 import { ConsentService } from './modules/consents/consent.service.js';
 import type { EmailOutbox } from './modules/email/email.outbox.js';
@@ -116,6 +125,9 @@ export interface Services {
   ai: AiService;
   aiQuota: AiQuotaService;
   planGeneration: PlanGenerationService;
+  coach: CoachService;
+  coachProposals: CoachProposalService;
+  coachMemories: CoachMemoryService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -282,6 +294,51 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     logger,
   });
 
+  // ----- Coach chat (Phase 6): streamed replies, read-only tools, proposals, memories ---------
+  const coachProposals = new CoachProposalService({
+    model: CoachProposal,
+    targets,
+    profiles,
+    mealPlans,
+    workoutPlans,
+  });
+  const coachMemories = new CoachMemoryService({
+    model: CoachMemory,
+    consents,
+    ai,
+    aiModel: env.AI_MODEL_DEFAULT,
+    logger,
+  });
+  const coach = new CoachService({
+    conversations: CoachConversation,
+    messages: CoachMessage,
+    proposalModel: CoachProposal,
+    ai,
+    quota: aiQuota,
+    consents,
+    proposals: coachProposals,
+    memories: coachMemories,
+    tools: {
+      targets,
+      mealPlans,
+      foodLogs,
+      foods,
+      diet,
+      workoutPlans,
+      workoutSchedule,
+      workoutSessions,
+      exercises,
+      training,
+    },
+    context: { profiles, targets, training, workoutSchedule, workoutSessions, foodLogs },
+    aiModel: env.AI_MODEL_DEFAULT,
+    logger,
+  });
+  // Withdrawing the memory consent forgets everything the coach remembered.
+  consents.onWithdraw('ai_memory', async (userId) => {
+    await coachMemories.deleteForUser(userId);
+  });
+
   const auth = new AuthService({
     users: User,
     hasher: new PasswordHasher({
@@ -321,6 +378,9 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     ai,
     aiQuota,
     planGeneration,
+    coach,
+    coachProposals,
+    coachMemories,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

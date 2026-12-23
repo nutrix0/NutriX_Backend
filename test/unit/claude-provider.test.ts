@@ -79,6 +79,18 @@ const request = {
   userId: 'u1',
 };
 
+const chatRequest = {
+  feature: 'coach_chat' as const,
+  model: 'claude-haiku-5-5',
+  system: 'You are a test coach.',
+  messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'Hi' }] }],
+  maxTokens: 500,
+  userId: 'u1',
+};
+
+const toSse = (events: readonly (readonly [string, unknown])[]) =>
+  events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join('');
+
 describe('ClaudeProvider', () => {
   it('sends a cached system prompt, cache breakpoints and a structured output format', async () => {
     const { client, calls } = fakeClient(() => ({
@@ -231,11 +243,177 @@ describe('ClaudeProvider', () => {
     const { client, calls } = fakeClient(() => ({ sse }));
     const provider = new ClaudeProvider({ apiKey: 'x', timeoutMs: 1_000, maxRetries: 0, client });
     const out: unknown[] = [];
-    for await (const ev of provider.streamChat({ ...request, feature: 'coach_chat' })) out.push(ev);
+    for await (const ev of provider.streamChat(chatRequest)) out.push(ev);
     expect(out[0]).toEqual({ type: 'text', text: 'Namaste ' });
     expect(out[1]).toEqual({ type: 'text', text: 'Asha' });
     expect(out[2]).toMatchObject({ type: 'done', stopReason: 'end_turn', refusalCategory: null });
     expect((out[2] as { usage: { outputTokens: number } }).usage.outputTokens).toBe(7);
     expect(calls[0]!.body).toMatchObject({ stream: true });
+    expect(calls[0]!.body.tools).toBeUndefined();
+  });
+
+  it('chat with tools: sends eager-streaming tool schemas, emits validated-later tool calls and the turn to replay', async () => {
+    const sse = toSse([
+      [
+        'message_start',
+        { type: 'message_start', message: message({ content: [], stop_reason: null }) },
+      ],
+      [
+        'content_block_start',
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'thinking', thinking: '', signature: '' },
+        },
+      ],
+      [
+        'content_block_delta',
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'signature_delta', signature: 'sig' },
+        },
+      ],
+      ['content_block_stop', { type: 'content_block_stop', index: 0 }],
+      [
+        'content_block_start',
+        {
+          type: 'content_block_start',
+          index: 1,
+          content_block: { type: 'tool_use', id: 'toolu_1', name: 'search_foods', input: {} },
+        },
+      ],
+      [
+        'content_block_delta',
+        {
+          type: 'content_block_delta',
+          index: 1,
+          delta: { type: 'input_json_delta', partial_json: '{"q":"paneer"}' },
+        },
+      ],
+      ['content_block_stop', { type: 'content_block_stop', index: 1 }],
+      [
+        'message_delta',
+        {
+          type: 'message_delta',
+          delta: { stop_reason: 'tool_use', stop_sequence: null, stop_details: null },
+          usage: { output_tokens: 20 },
+        },
+      ],
+      ['message_stop', { type: 'message_stop' }],
+    ]);
+    const { client, calls } = fakeClient(() => ({ sse }));
+    const provider = new ClaudeProvider({ apiKey: 'x', timeoutMs: 1_000, maxRetries: 0, client });
+    const out: { type: string; [k: string]: unknown }[] = [];
+    const tool = {
+      name: 'search_foods',
+      description: 'Search foods',
+      input: z.object({ q: z.string().min(1), limit: z.number().int().max(8).optional() }),
+    };
+    for await (const ev of provider.streamChat({
+      ...chatRequest,
+      context: '<user_context>goal: weight_loss</user_context>',
+      tools: [tool],
+      messages: [
+        { role: 'user', content: [{ type: 'text', text: 'Paneer ideas?' }] },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'opaque',
+              provider: 'anthropic',
+              block: { type: 'text', text: 'Let me look.' },
+            },
+            { type: 'tool_use', id: 'toolu_0', name: 'get_today', input: {} },
+          ],
+        },
+        {
+          role: 'user',
+          content: [{ type: 'tool_result', toolUseId: 'toolu_0', content: '{}', isError: true }],
+        },
+      ],
+    }))
+      out.push(ev);
+    expect(out.map((e) => e.type)).toEqual(['tool_use', 'done']);
+    expect(out[0]).toEqual({
+      type: 'tool_use',
+      id: 'toolu_1',
+      name: 'search_foods',
+      input: { q: 'paneer' },
+    });
+    const done = out[1] as unknown as {
+      stopReason: string;
+      content: { type: string; block: { type: string } }[];
+    };
+    expect(done.stopReason).toBe('tool_use');
+    expect(done.content.map((p) => p.block.type)).toEqual(['thinking', 'tool_use']);
+
+    const body = calls[0]!.body as {
+      system: { text: string; cache_control?: unknown }[];
+      tools: Record<string, unknown>[];
+      tool_choice: unknown;
+      messages: { role: string; content: Record<string, unknown>[] }[];
+    };
+    expect(body.system).toHaveLength(2);
+    expect(body.system[0]!.cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.system[1]).toEqual({
+      type: 'text',
+      text: '<user_context>goal: weight_loss</user_context>',
+    });
+    expect(body.tool_choice).toEqual({ type: 'auto' });
+    expect(body.tools[0]).toMatchObject({
+      name: 'search_foods',
+      eager_input_streaming: true,
+      input_schema: { type: 'object', required: ['q'] },
+    });
+    expect(body.tools[0]!.input_schema).not.toHaveProperty('$schema');
+    expect(body.messages[1]!.content).toEqual([
+      { type: 'text', text: 'Let me look.' },
+      { type: 'tool_use', id: 'toolu_0', name: 'get_today', input: {} },
+    ]);
+    expect(body.messages[2]!.content).toEqual([
+      { type: 'tool_result', tool_use_id: 'toolu_0', content: '{}', is_error: true },
+    ]);
+  });
+
+  it('never hands out tool calls from a turn cut off by max_tokens', async () => {
+    const sse = toSse([
+      [
+        'message_start',
+        { type: 'message_start', message: message({ content: [], stop_reason: null }) },
+      ],
+      [
+        'content_block_start',
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 'toolu_1', name: 'search_foods', input: {} },
+        },
+      ],
+      [
+        'content_block_delta',
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'input_json_delta', partial_json: '{"q":"pa' },
+        },
+      ],
+      ['content_block_stop', { type: 'content_block_stop', index: 0 }],
+      [
+        'message_delta',
+        {
+          type: 'message_delta',
+          delta: { stop_reason: 'max_tokens', stop_sequence: null, stop_details: null },
+          usage: { output_tokens: 500 },
+        },
+      ],
+      ['message_stop', { type: 'message_stop' }],
+    ]);
+    const { client } = fakeClient(() => ({ sse }));
+    const provider = new ClaudeProvider({ apiKey: 'x', timeoutMs: 1_000, maxRetries: 0, client });
+    const out: { type: string }[] = [];
+    for await (const ev of provider.streamChat(chatRequest)) out.push(ev);
+    expect(out.map((e) => e.type)).toEqual(['done']);
+    expect(out[0]).toMatchObject({ stopReason: 'max_tokens' });
   });
 });

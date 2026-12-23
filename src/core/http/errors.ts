@@ -36,6 +36,9 @@ export const ErrorCode = {
   IDEMPOTENCY_IN_PROGRESS: 'IDEMPOTENCY_IN_PROGRESS',
   RATE_LIMITED: 'RATE_LIMITED',
   AI_QUOTA_EXCEEDED: 'AI_QUOTA_EXCEEDED',
+  AI_UNAVAILABLE: 'AI_UNAVAILABLE',
+  PROPOSAL_EXPIRED: 'PROPOSAL_EXPIRED',
+  PROPOSAL_STALE: 'PROPOSAL_STALE',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL: 'INTERNAL',
 } as const;
@@ -92,6 +95,9 @@ const DEFAULT_TITLES: Record<ErrorCode, string> = {
   IDEMPOTENCY_IN_PROGRESS: 'A request with this Idempotency-Key is still running',
   RATE_LIMITED: 'Too many requests',
   AI_QUOTA_EXCEEDED: 'AI allowance used up',
+  AI_UNAVAILABLE: 'The AI coach is not available right now',
+  PROPOSAL_EXPIRED: 'This suggestion has expired',
+  PROPOSAL_STALE: 'This suggestion no longer fits your plan',
   SERVICE_UNAVAILABLE: 'Service temporarily unavailable',
   INTERNAL: 'Internal server error',
 };

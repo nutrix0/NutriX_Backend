@@ -22,6 +22,8 @@ export interface AiCallMeta {
   jobId?: string;
   /** e.g. initial, repair, escalation. */
   attempt?: string;
+  /** What the call was for (a coach reply's message id), stored on the ledger row. */
+  refId?: string;
 }
 
 /**
@@ -85,6 +87,7 @@ export class AiService {
         promptVersion: entry.meta.promptVersion,
         ...(entry.meta.jobId ? { jobId: new Types.ObjectId(entry.meta.jobId) } : {}),
         ...(entry.meta.attempt ? { attempt: entry.meta.attempt } : {}),
+        ...(entry.meta.refId ? { refId: new Types.ObjectId(entry.meta.refId) } : {}),
         outcome: entry.outcome,
         ...(entry.stopReason ? { stopReason: entry.stopReason } : {}),
         ...(entry.refusalCategory ? { refusalCategory: entry.refusalCategory } : {}),

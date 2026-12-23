@@ -1,13 +1,16 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
 import {
   AiCallError,
   type AiMessage,
   type AiProvider,
   type AiUsage,
   type ChatEvent,
+  type ChatMessage,
   type ChatRequest,
+  type ChatTool,
   type StructuredRequest,
   type StructuredResult,
 } from './types.js';
@@ -183,14 +186,71 @@ export class ClaudeProvider implements AiProvider {
     return { data: parsed.data, usage, model: response.model, stopReason };
   }
 
+  /** JSON schema of a tool's input (draft 2020-12, without `$schema`). */
+  static toolSchema(input: z.ZodType): Anthropic.Tool.InputSchema {
+    const { $schema: _ignored, ...schema } = z.toJSONSchema(input, { io: 'input' }) as Record<
+      string,
+      unknown
+    >;
+    return { ...schema, type: 'object' };
+  }
+
+  private static tools(tools: readonly ChatTool[]): Anthropic.Tool[] {
+    return tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      input_schema: ClaudeProvider.toolSchema(t.input),
+      // Streamed requests with client tools: inputs stream as generated; the caller validates.
+      eager_input_streaming: true,
+    }));
+  }
+
+  private static chatMessages(messages: readonly ChatMessage[]): Anthropic.MessageParam[] {
+    return messages.map((m) => ({
+      role: m.role,
+      content: m.content.flatMap((part): Anthropic.ContentBlockParam[] => {
+        switch (part.type) {
+          case 'text':
+            return [
+              {
+                type: 'text',
+                text: part.text,
+                ...(part.cache ? { cache_control: EPHEMERAL } : {}),
+              },
+            ];
+          case 'tool_use':
+            return [{ type: 'tool_use', id: part.id, name: part.name, input: part.input }];
+          case 'tool_result':
+            return [
+              {
+                type: 'tool_result',
+                tool_use_id: part.toolUseId,
+                content: part.content,
+                ...(part.isError ? { is_error: true } : {}),
+              },
+            ];
+          case 'opaque':
+            // Blocks from this provider's own responses go back unchanged (thinking included).
+            return part.provider === 'anthropic' ? [part.block as Anthropic.ContentBlockParam] : [];
+        }
+      }),
+    }));
+  }
+
   async *streamChat(req: ChatRequest, signal?: AbortSignal): AsyncIterable<ChatEvent> {
     try {
       const stream = this.client.messages.stream(
         {
           model: req.model,
           max_tokens: req.maxTokens,
-          system: ClaudeProvider.system(req.system),
-          messages: ClaudeProvider.messages(req.messages),
+          system: [
+            ...ClaudeProvider.system(req.system),
+            ...(req.context ? [{ type: 'text' as const, text: req.context }] : []),
+          ],
+          messages: ClaudeProvider.chatMessages(req.messages),
+          ...(req.tools?.length
+            ? { tools: ClaudeProvider.tools(req.tools), tool_choice: { type: 'auto' as const } }
+            : {}),
           ...(req.effort ? { output_config: { effort: req.effort } } : {}),
         },
         signal ? { signal } : undefined,
@@ -200,13 +260,24 @@ export class ClaudeProvider implements AiProvider {
           yield { type: 'text', text: event.delta.text };
         }
       }
+      // Rejects when a streamed tool input is not JSON at all (mapped to provider_error).
       const final = await stream.finalMessage();
+      const stopReason = final.stop_reason ?? 'end_turn';
+      // A refusal or max_tokens can cut a tool call off mid-input: never hand those out.
+      if (stopReason === 'tool_use') {
+        for (const block of final.content) {
+          if (block.type === 'tool_use') {
+            yield { type: 'tool_use', id: block.id, name: block.name, input: block.input };
+          }
+        }
+      }
       yield {
         type: 'done',
         usage: usageOf(final.usage),
         model: final.model,
-        stopReason: final.stop_reason ?? 'end_turn',
+        stopReason,
         refusalCategory: refusalCategoryOf(final.stop_details),
+        content: final.content.map((block) => ({ type: 'opaque', provider: 'anthropic', block })),
       };
     } catch (err) {
       throw mapClaudeError(err);
