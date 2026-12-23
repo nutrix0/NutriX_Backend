@@ -98,6 +98,41 @@ import {
 } from './modules/privacy/privacy.models.js';
 import { PrivacyService, type ErasureStep } from './modules/privacy/privacy.service.js';
 import { DisabledPushSender, ExpoPushSender, type PushSender } from './modules/progress/push.js';
+import {
+  ADMOB_TEST_UNITS,
+  AdRewardService,
+  AdsService,
+  GoogleAdMobKeys,
+  type AdMobKeySource,
+} from './modules/billing/ads.js';
+import {
+  AdCredit,
+  BillingCounter,
+  BillingCustomer,
+  BillingEvent,
+  EntitlementGrant,
+  Payment,
+  Subscription,
+} from './modules/billing/billing.models.js';
+import {
+  BillingService,
+  systemConfigStore,
+  type RazorpaySettings,
+} from './modules/billing/billing.service.js';
+import {
+  EntitlementService,
+  MemoryEntitlementCache,
+  summaryOf,
+  type EntitlementCache,
+} from './modules/billing/entitlement.service.js';
+import {
+  GooglePlayPublisher,
+  GooglePubSubVerifier,
+  UnconfiguredPlayPublisher,
+  type PlayPublisher,
+  type RtdnVerifier,
+} from './modules/billing/play.js';
+import { RazorpayHttpClient, type RazorpayApi } from './modules/billing/razorpay.js';
 
 export type ServicesEnv = Pick<
   Env,
@@ -125,6 +160,19 @@ export type ServicesEnv = Pick<
   | 'PUSH_ENABLED'
   | 'EXPO_ACCESS_TOKEN'
   | 'WEB_BASE_URL'
+  | 'NODE_ENV'
+  | 'RAZORPAY_KEY_ID'
+  | 'RAZORPAY_KEY_SECRET'
+  | 'RAZORPAY_WEBHOOK_SECRET'
+  | 'GOOGLE_PLAY_PACKAGE_NAME'
+  | 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON'
+  | 'PLAY_RTDN_AUDIENCE'
+  | 'PLAY_RTDN_SERVICE_ACCOUNT_EMAIL'
+  | 'ADS_ENABLED'
+  | 'ADMOB_ANDROID_BANNER_UNIT_ID'
+  | 'ADMOB_ANDROID_NATIVE_UNIT_ID'
+  | 'ADMOB_ANDROID_REWARDED_UNIT_ID'
+  | 'ADS_REWARDED_ENABLED'
 >;
 
 /** Things that talk to Redis, queues or the network; swapped for in-memory fakes in tests. */
@@ -144,6 +192,16 @@ export interface Adapters {
   push?: PushSender;
   /** Clock for the progress services (streaks, reminders, reports); tests pin local times. */
   clock?: () => Date;
+  /** Razorpay API. Default: HTTP client from RAZORPAY_KEY_*; null switches web checkout off. */
+  razorpay?: RazorpayApi | null;
+  /** Google Play Developer API. Default: from GOOGLE_PLAY_SERVICE_ACCOUNT_JSON, else unconfigured. */
+  play?: PlayPublisher;
+  /** Verifies Pub/Sub push tokens for Play notifications. */
+  rtdn?: RtdnVerifier;
+  /** Entitlement cache (Redis in production). Default: in-process. */
+  entitlementCache?: EntitlementCache;
+  /** AdMob SSV public keys. Default: fetched from Google. */
+  admobKeys?: AdMobKeySource;
 }
 
 export interface Services {
@@ -175,6 +233,10 @@ export interface Services {
   reminders: ReminderService;
   dashboard: DashboardService;
   privacy: PrivacyService;
+  entitlements: EntitlementService;
+  billing: BillingService;
+  ads: AdsService;
+  adRewards: AdRewardService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -318,7 +380,19 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     ledger: AiUsage,
     logger,
   });
-  const aiQuota = new AiQuotaService({ store: adapters.aiCounters, prefix: env.REDIS_KEY_PREFIX });
+  // ----- Billing (Phase 9): who has Premium decides AI quotas and ads ---------------------------
+  const entitlements = new EntitlementService({
+    subscriptions: Subscription,
+    grants: EntitlementGrant,
+    cache: adapters.entitlementCache ?? new MemoryEntitlementCache(),
+    prefix: env.REDIS_KEY_PREFIX,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
+  });
+  const aiQuota = new AiQuotaService({
+    store: adapters.aiCounters,
+    prefix: env.REDIS_KEY_PREFIX,
+    tierOf: (userId) => entitlements.tierOf(userId),
+  });
   const inProcessJobs: AiJobQueue = {
     enqueue: (jobId) => {
       setImmediate(() => {
@@ -465,6 +539,71 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     steps: StepLog,
   });
 
+  const razorpayApi =
+    adapters.razorpay !== undefined
+      ? adapters.razorpay
+      : env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET
+        ? new RazorpayHttpClient({ keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET })
+        : null;
+  const razorpay: RazorpaySettings | null = razorpayApi
+    ? {
+        api: razorpayApi,
+        keySecret: env.RAZORPAY_KEY_SECRET ?? '',
+        webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+        mode: razorpayApi.keyId.startsWith('rzp_live_') ? 'live' : 'test',
+      }
+    : null;
+  const play =
+    adapters.play ??
+    (env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+      ? GooglePlayPublisher.fromFile(
+          env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON,
+          env.GOOGLE_PLAY_PACKAGE_NAME,
+        )
+      : new UnconfiguredPlayPublisher(env.GOOGLE_PLAY_PACKAGE_NAME));
+  const billing = new BillingService({
+    subscriptions: Subscription,
+    payments: Payment,
+    events: BillingEvent,
+    grants: EntitlementGrant,
+    customers: BillingCustomer,
+    counters: BillingCounter,
+    users: User,
+    config: systemConfigStore(() => mongoose.connection.collection('system_config')),
+    entitlements,
+    razorpay,
+    play,
+    rtdn:
+      adapters.rtdn ??
+      new GooglePubSubVerifier(env.PLAY_RTDN_AUDIENCE, env.PLAY_RTDN_SERVICE_ACCOUNT_EMAIL),
+    playAccountKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'play-account-id'),
+    subjectPepper: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'privacy-subject'),
+    aiEnabled: () => ai.configured,
+    logger,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
+  });
+  const ads = new AdsService({
+    entitlements,
+    settings: {
+      enabled: env.ADS_ENABLED,
+      production: env.NODE_ENV === 'production',
+      rewardedEnabled: env.ADS_REWARDED_ENABLED,
+      units: {
+        banner: env.ADMOB_ANDROID_BANNER_UNIT_ID || ADMOB_TEST_UNITS.banner,
+        native: env.ADMOB_ANDROID_NATIVE_UNIT_ID || ADMOB_TEST_UNITS.native,
+        rewarded: env.ADMOB_ANDROID_REWARDED_UNIT_ID || ADMOB_TEST_UNITS.rewarded,
+      },
+    },
+  });
+  const adRewards = new AdRewardService({
+    credits: AdCredit,
+    keys: adapters.admobKeys ?? new GoogleAdMobKeys(),
+    enabled: env.ADS_REWARDED_ENABLED,
+    userExists: async (userId) => (await User.exists({ _id: new Types.ObjectId(userId) })) !== null,
+    logger,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
+  });
+
   const auth = new AuthService({
     users: User,
     hasher: new PasswordHasher({
@@ -483,6 +622,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     throttleKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'login-throttle'),
     codeTtlMinutes: DEFAULT_AUTH_CODE_CONFIG.ttlMinutes,
     logger,
+    entitlementSummary: async (userId) => summaryOf(await entitlements.entitlementFor(userId)),
     deletionScheduledFor: async (userId) =>
       (
         await AccountDeletion.findOne(
@@ -541,6 +681,21 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
       collections: ['notifications', 'notification_preferences', 'push_tokens'],
       run: (id) => notifications.deleteForUser(id),
     },
+    {
+      // Payment records are kept for accounting but unlinked from the person (see billing).
+      name: 'billing',
+      collections: [
+        'subscriptions',
+        'payments',
+        'entitlement_grants',
+        'billing_customers',
+        'ad_credits',
+      ],
+      run: async (id) => {
+        await billing.eraseForUser(id);
+        await AdCredit.deleteMany({ userId: oid(id) });
+      },
+    },
     { name: 'targets', collections: ['targets'], run: byUser(m(TargetsRecord)) },
     { name: 'health', collections: ['health_profiles'], run: (id) => health.deleteForUser(id) },
     { name: 'profile', collections: ['profiles'], run: byUser(m(Profile)) },
@@ -595,6 +750,17 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     section('coachProposals', 'coach_proposals', CoachProposal),
     section('aiJobs', 'ai_jobs', AiJob),
     section('aiUsage', 'ai_usage', AiUsage),
+    section('subscriptions', 'subscriptions', Subscription, (d) => {
+      const {
+        purchaseToken: _token,
+        subjectHash: _hash,
+        ...rest
+      } = clean(d) as Record<string, unknown>;
+      return rest;
+    }),
+    section('payments', 'payments', Payment),
+    section('premiumGrants', 'entitlement_grants', EntitlementGrant),
+    section('adCredits', 'ad_credits', AdCredit),
   ];
   const privacy = new PrivacyService({
     users: User,
@@ -611,6 +777,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     pepper: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'privacy-subject'),
     linkKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'deletion-links'),
     webBaseUrl: env.WEB_BASE_URL,
+    onDeletionScheduled: (userId) => billing.onDeletionScheduled(userId),
     logger,
     ...(adapters.clock ? { now: adapters.clock } : {}),
   });
@@ -644,6 +811,10 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     reminders,
     dashboard,
     privacy,
+    entitlements,
+    billing,
+    ads,
+    adRewards,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

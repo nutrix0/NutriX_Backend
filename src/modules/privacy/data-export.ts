@@ -35,6 +35,8 @@ export const EXPORT_EXCLUDED: Record<string, string> = {
   deletion_link_tokens: 'single-use deletion links, stored only as hashes',
   health_profiles: 'exported decrypted under "health" instead of in stored (encrypted) form',
   account_deletions: 'exported under "account.deletion" instead',
+  billing_customers:
+    'an opaque id we give Google Play so its notifications reach your account; not data about you',
 };
 
 /** Fields that are internal (hashes, ciphertext, bookkeeping) rather than the user's data. */

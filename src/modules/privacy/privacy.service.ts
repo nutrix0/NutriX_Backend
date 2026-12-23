@@ -64,6 +64,8 @@ export interface PrivacyServiceDeps {
   /** Keyed hash for deletion-link tokens. */
   linkKey: Buffer;
   webBaseUrl: string;
+  /** Runs after a deletion is scheduled (billing stops future renewals). Failures are logged. */
+  onDeletionScheduled?: (userId: string) => Promise<void>;
   logger: Logger;
   now?: () => Date;
 }
@@ -232,6 +234,9 @@ export class PrivacyService {
     }
 
     await this.deps.sessions.revokeAllForUser(userId, 'account_deletion');
+    await this.deps.onDeletionScheduled?.(userId).catch((err: unknown) => {
+      this.deps.logger.error({ err, userId }, 'could not stop renewals for a deleted account');
+    });
     await this.recordAudit(userId, 'deletion_requested', ctx);
     await this.deps.outbox
       .enqueue({

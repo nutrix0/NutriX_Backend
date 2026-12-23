@@ -12,6 +12,8 @@ export const QueueName = {
   progress: 'progress',
   /** Privacy: daily erasure of accounts whose 30-day deletion grace period is over. */
   privacy: 'privacy',
+  /** Billing: subscription reconciliation with Razorpay and Google Play (every 6 hours). */
+  billing: 'billing',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

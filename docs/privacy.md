@@ -103,12 +103,13 @@ erasure list in `src/container.ts` and to the export sections, or the test fails
 
 ## What is kept, and for how long
 
-| Data                                          | Kept                                         | Why                                                                                           |
-| --------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `deletion_records`                            | indefinitely (pending counsel)               | proof that an erasure happened; hashes only                                                   |
-| `privacy_audit_events`                        | 3 years (TTL)                                | record of data-rights requests; keyed by the same hash, never the user id                     |
-| Redis counters (AI quotas, revoked token ids) | expire within days                           | internal ids only; not worth a separate erasure step                                          |
-| Backups                                       | per the backup schedule (docs/deployment.md) | encrypted fields are unreadable after crypto-shredding; other fields age out with the backups |
+| Data                                          | Kept                                         | Why                                                                                                                                            |
+| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deletion_records`                            | indefinitely (pending counsel)               | proof that an erasure happened; hashes only                                                                                                    |
+| `privacy_audit_events`                        | 3 years (TTL)                                | record of data-rights requests; keyed by the same hash, never the user id                                                                      |
+| `payments`, `subscriptions`                   | 8 years (pending counsel; not yet automated) | accounting and tax records; `userId` removed, purchase token deleted, only a peppered hash left. See [billing.md](billing.md#account-deletion) |
+| Redis counters (AI quotas, revoked token ids) | expire within days                           | internal ids only; not worth a separate erasure step                                                                                           |
+| Backups                                       | per the backup schedule (docs/deployment.md) | encrypted fields are unreadable after crypto-shredding; other fields age out with the backups                                                  |
 
 The hashes use a pepper derived from `DATA_ENCRYPTION_MASTER_KEY`. Rotating that key must keep
 the old one available, or older records can no longer be matched by email.

@@ -3,11 +3,27 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 8 (privacy rights and website content APIs) built.** AI (Phase 6) stays disabled
-> until an `ANTHROPIC_API_KEY` is configured: without a key the plan endpoints return the standard
-> plan and the coach returns `503 AI_UNAVAILABLE` for non-safety messages. Phases 1–7 are below.
+> **Status: Phase 9 (Premium, payments and ads) built.** Razorpay web subscriptions work end to end
+> in test mode; Google Play Billing is code-complete and answers `503` until a Play Console service
+> account is configured. AI (Phase 6) stays disabled until an `ANTHROPIC_API_KEY` is configured:
+> without a key the plan endpoints return the standard plan and the coach returns
+> `503 AI_UNAVAILABLE` for non-safety messages. Phases 1–8 are below.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 9
+
+| Area         | What exists                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plans        | `GET /v1/billing/plans`: ₹29/month and ₹249/year, per-provider availability, en/hi benefits (AI benefits marked unavailable while AI is off)        |
+| Entitlement  | One Premium answer from Razorpay, Play and admin grants (`GET /v1/billing/entitlement`, `entitlement` on `/me`), Redis-cached, drives AI quotas/ads |
+| Web checkout | Razorpay Subscriptions: idempotent create, signed verify + fetch, cancel at period end, webhooks (HMAC, de-duplicated), reconcile every 6 h         |
+| Google Play  | `subscriptionsv2` verification, acknowledge, one account per purchase token, upgrades, RTDN with Pub/Sub OIDC; `503` until configured               |
+| Payments     | History and en/hi receipt PDFs (receipts, not GST invoices), refunds and grants as service methods for the Phase 10 admin                           |
+| Ads          | `GET /v1/ads/config`: AdMob test units, non-personalised only, off for Premium and on sensitive screens; rewarded-ad SSV built but switched off     |
+| Deletion     | Web renewals stop when deletion is requested; on erasure payments are kept for accounting with the user unlinked                                    |
+
+Setup (Razorpay plans, webhooks, Play Console, RTDN) and the state machine: [docs/billing.md](docs/billing.md).
 
 ## What's in Phase 8
 
@@ -260,6 +276,7 @@ How a module is structured, and the rules between modules, are in [docs/architec
 - [docs/safety-rules.md](docs/safety-rules.md): generated rule table and limits, for clinical review
 - [docs/workouts.md](docs/workouts.md): exercise library, plan builder, validator, progression and offline sync
 - [docs/architecture.md](docs/architecture.md): request lifecycle, module pattern, process roles
+- [docs/billing.md](docs/billing.md): Premium, Razorpay and Play setup, entitlement rules, receipts, ads
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
 - [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist
 - [docs/adr/](docs/adr/): architecture decision records
@@ -267,6 +284,8 @@ How a module is structured, and the rules between modules, are in [docs/architec
 ## Security notes
 
 - Never commit `.env`. It's gitignored, and CI runs gitleaks on every push.
+- Razorpay live keys (`rzp_live_…`) are refused unless `NODE_ENV=production`. Payment keys and
+  webhook secrets are never logged.
 - Logs redact credentials and personal data (`src/core/logger.ts`). Add new sensitive field names there.
 - Use a dedicated MongoDB user per environment with `readWrite` on its own database only, not an Atlas admin user.
 - Keys from `npm run keys:generate` are for development only. Every environment gets its own keys from the secret manager.

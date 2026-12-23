@@ -82,7 +82,18 @@ export function createApp(deps: AppDependencies): Express {
       ...(deps.rateLimitStore ? { store: deps.rateLimitStore('global') } : {}),
     }),
   );
-  app.use(express.json({ limit: env.BODY_LIMIT, strict: true }));
+  app.use(
+    express.json({
+      limit: env.BODY_LIMIT,
+      strict: true,
+      // Webhook signatures are computed over the exact bytes received.
+      verify: (req, _res, buf) => {
+        if (req.url?.startsWith('/v1/webhooks/')) {
+          (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+        }
+      },
+    }),
+  );
 
   if (env.OPENAPI_ENABLED) {
     app.use('/docs', swaggerCsp, swaggerUi.serve, swaggerUi.setup(undefined, SWAGGER_OPTIONS));

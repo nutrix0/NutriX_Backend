@@ -10,6 +10,7 @@ import { redisRateLimitStore } from './core/middleware/rate-limit.js';
 import { createQueue, QueueName, queuePrefix } from './core/queue/queues.js';
 import { closeRedis, createRedis, pingRedis } from './core/redis/redis.js';
 import { RedisLoginThrottle } from './modules/auth/login-throttle.js';
+import { RedisEntitlementCache } from './modules/billing/entitlement.service.js';
 import { RedisRevocationList } from './modules/auth/revocation.js';
 import { QueueEmailOutbox } from './modules/email/email.outbox.js';
 import { SystemConfig } from './modules/system/system-config.model.js';
@@ -41,10 +42,18 @@ const services = buildServices(env, logger, {
   outbox: new QueueEmailOutbox(emailQueue),
   aiCounters: new RedisAiCounterStore(redis),
   aiJobs: new BullMqAiJobQueue(aiQueue),
+  entitlementCache: new RedisEntitlementCache(redis),
 });
 logger.info(
   { ai: services.ai.configured ? 'enabled' : 'disabled (no ANTHROPIC_API_KEY)' },
   'ai provider',
+);
+logger.info(
+  {
+    razorpay: services.billing.razorpayConfigured ? 'configured' : 'off',
+    play: services.billing.playConfigured ? 'configured' : 'off',
+  },
+  'billing',
 );
 
 const app = createApp({

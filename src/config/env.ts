@@ -14,6 +14,11 @@ const commaList = z
       .filter(Boolean),
   );
 
+const OPTIONAL_SECRET = z
+  .string()
+  .optional()
+  .transform((v) => (v?.trim() ? v.trim() : undefined));
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_NAME: z.string().min(1).default('NutriX'),
@@ -118,6 +123,50 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v?.trim() ? v.trim() : undefined)),
+
+  /**
+   * Razorpay (web subscriptions). Unset = web checkout off (503). Test keys (rzp_test_…) outside
+   * production; live keys are refused unless NODE_ENV=production. Never log or commit them.
+   */
+  RAZORPAY_KEY_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined))
+    .refine((v) => v === undefined || /^rzp_(test|live)_[A-Za-z0-9]{6,40}$/.test(v), {
+      error: 'must look like rzp_test_… or rzp_live_…',
+    }),
+  RAZORPAY_KEY_SECRET: OPTIONAL_SECRET,
+  /** Secret entered in Razorpay Dashboard → Webhooks; signs each delivery. */
+  RAZORPAY_WEBHOOK_SECRET: OPTIONAL_SECRET,
+
+  /** Google Play billing. No service account = Play purchase endpoints answer 503. */
+  GOOGLE_PLAY_PACKAGE_NAME: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, 'must be an Android package name')
+    .default('in.nutrix.app'),
+  /** Path to the service-account JSON key file with Play Console financial access. */
+  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: OPTIONAL_SECRET,
+  /** Audience configured on the Pub/Sub push subscription for RTDN (usually its endpoint URL). */
+  PLAY_RTDN_AUDIENCE: OPTIONAL_SECRET,
+  /** Service account the Pub/Sub push subscription authenticates as. */
+  PLAY_RTDN_SERVICE_ACCOUNT_EMAIL: OPTIONAL_SECRET,
+
+  /** Ads (AdMob). Defaults are Google's test units; production needs real ones or ads stay off. */
+  ADS_ENABLED: booleanString.default(true),
+  ADMOB_ANDROID_BANNER_UNIT_ID: z
+    .string()
+    .min(10)
+    .default('ca-app-pub-3940256099942544/9214589741'),
+  ADMOB_ANDROID_NATIVE_UNIT_ID: z
+    .string()
+    .min(10)
+    .default('ca-app-pub-3940256099942544/2247696110'),
+  ADMOB_ANDROID_REWARDED_UNIT_ID: z
+    .string()
+    .min(10)
+    .default('ca-app-pub-3940256099942544/5224354917'),
+  /** Rewarded ads give credits; off until there is something to spend them on. */
+  ADS_REWARDED_ENABLED: booleanString.default(false),
 });
 
 type ParsedEnv = z.infer<typeof EnvSchema>;
@@ -144,5 +193,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new EnvValidationError(`Invalid environment configuration:\n${lines.join('\n')}`);
   }
   const env = parsed.data;
+  const problems: string[] = [];
+  if (Boolean(env.RAZORPAY_KEY_ID) !== Boolean(env.RAZORPAY_KEY_SECRET)) {
+    problems.push('  - RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET: set both or neither');
+  }
+  if (env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.NODE_ENV !== 'production') {
+    problems.push('  - RAZORPAY_KEY_ID: live keys are only allowed with NODE_ENV=production');
+  }
+  if (problems.length) {
+    throw new EnvValidationError(`Invalid environment configuration:\n${problems.join('\n')}`);
+  }
   return { ...env, OPENAPI_ENABLED: env.OPENAPI_ENABLED ?? env.NODE_ENV !== 'production' };
 }

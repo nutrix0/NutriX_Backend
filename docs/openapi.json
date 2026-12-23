@@ -193,6 +193,10 @@
               "AI_UNAVAILABLE",
               "PROPOSAL_EXPIRED",
               "PROPOSAL_STALE",
+              "ALREADY_SUBSCRIBED",
+              "PURCHASE_IN_USE",
+              "INVALID_SIGNATURE",
+              "PAYMENT_PROVIDER_ERROR",
               "SERVICE_UNAVAILABLE",
               "INTERNAL"
             ]
@@ -374,6 +378,61 @@
           "createdAt": {
             "type": "string"
           },
+          "entitlement": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "free",
+                  "premium"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "active",
+                  "grace",
+                  "on_hold",
+                  "paused",
+                  "cancelled",
+                  "expired",
+                  null
+                ]
+              },
+              "planId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "premium_monthly",
+                  "premium_yearly",
+                  null
+                ]
+              },
+              "currentPeriodEnd": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cancelAtPeriodEnd": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "tier",
+              "status",
+              "planId",
+              "currentPeriodEnd",
+              "cancelAtPeriodEnd"
+            ],
+            "description": "Free or Premium; details in GET /v1/billing/entitlement"
+          },
           "deletionScheduledFor": {
             "type": [
               "string",
@@ -397,6 +456,7 @@
           "displayName",
           "onboarding",
           "createdAt",
+          "entitlement",
           "deletionScheduledFor"
         ]
       },
@@ -14709,6 +14769,754 @@
           "name",
           "updatedAt"
         ]
+      },
+      "BillingPlans": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR"
+            ]
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "premium_monthly",
+                    "premium_yearly"
+                  ]
+                },
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                "amountPaise": {
+                  "type": "integer",
+                  "description": "Price in paise, GST included (2900 = ₹29)"
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "INR"
+                  ]
+                },
+                "perMonthPaise": {
+                  "type": "integer"
+                },
+                "savingsPercent": {
+                  "type": "integer",
+                  "description": "Compared with paying monthly for a year"
+                },
+                "name": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "hi": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "hi"
+                  ]
+                },
+                "providers": {
+                  "type": "object",
+                  "properties": {
+                    "razorpay": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "available"
+                      ]
+                    },
+                    "play": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "productId": {
+                          "type": "string"
+                        },
+                        "basePlanId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "productId",
+                        "basePlanId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "razorpay",
+                    "play"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "period",
+                "amountPaise",
+                "currency",
+                "perMonthPaise",
+                "savingsPercent",
+                "name",
+                "providers"
+              ]
+            }
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "string"
+                },
+                "hi": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": "boolean",
+                  "description": "false: part of Premium once the feature is switched on (AI is off)"
+                }
+              },
+              "required": [
+                "en",
+                "hi",
+                "key",
+                "available"
+              ]
+            }
+          },
+          "taxNote": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "hi": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "en",
+              "hi"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "plans",
+          "benefits",
+          "taxNote"
+        ]
+      },
+      "Entitlement": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "premium"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "razorpay",
+              "play",
+              "grant",
+              null
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "grace",
+              "on_hold",
+              "paused",
+              "cancelled",
+              "expired",
+              null
+            ]
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "premium_monthly",
+              "premium_yearly",
+              null
+            ]
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "graceUntil": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "features": {
+            "$ref": "#/components/schemas/TierFeatures"
+          },
+          "playAccountId": {
+            "type": "string",
+            "description": "Pass as obfuscatedAccountId to the Google Play purchase flow"
+          },
+          "pendingCheckout": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "subscriptionId": {
+                "type": "string"
+              },
+              "planId": {
+                "type": "string",
+                "enum": [
+                  "premium_monthly",
+                  "premium_yearly"
+                ]
+              }
+            },
+            "required": [
+              "subscriptionId",
+              "planId"
+            ],
+            "description": "A web checkout that has not been paid yet"
+          }
+        },
+        "required": [
+          "tier",
+          "source",
+          "status",
+          "planId",
+          "currentPeriodEnd",
+          "cancelAtPeriodEnd",
+          "graceUntil",
+          "features",
+          "playAccountId",
+          "pendingCheckout"
+        ],
+        "example": {
+          "tier": "premium",
+          "source": "razorpay",
+          "status": "active",
+          "planId": "premium_monthly",
+          "currentPeriodEnd": "2027-01-23T10:00:00.000Z",
+          "cancelAtPeriodEnd": false,
+          "graceUntil": null,
+          "features": {
+            "adFree": true,
+            "aiCoachDailyMessages": 30,
+            "aiCoachMonthlyMessages": 400,
+            "aiMealPlansPerWeek": 4,
+            "aiWorkoutPlansPerWeek": 1,
+            "weeklyAiAnalysis": true
+          },
+          "playAccountId": "5f1c…",
+          "pendingCheckout": null
+        }
+      },
+      "TierFeatures": {
+        "type": "object",
+        "properties": {
+          "adFree": {
+            "type": "boolean"
+          },
+          "aiCoachDailyMessages": {
+            "type": "integer"
+          },
+          "aiCoachMonthlyMessages": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "aiMealPlansPerWeek": {
+            "type": "integer"
+          },
+          "aiWorkoutPlansPerWeek": {
+            "type": "integer"
+          },
+          "weeklyAiAnalysis": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "adFree",
+          "aiCoachDailyMessages",
+          "aiCoachMonthlyMessages",
+          "aiMealPlansPerWeek",
+          "aiWorkoutPlansPerWeek",
+          "weeklyAiAnalysis"
+        ]
+      },
+      "RazorpayCheckout": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "description": "Pass as subscription_id to Razorpay Checkout"
+          },
+          "keyId": {
+            "type": "string",
+            "description": "Razorpay key id (public) for Checkout"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "prefill": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email"
+            ]
+          },
+          "notes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subscriptionId",
+          "keyId",
+          "name",
+          "description",
+          "prefill",
+          "notes"
+        ]
+      },
+      "CreateRazorpaySubscription": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "enum": [
+              "premium_monthly",
+              "premium_yearly"
+            ]
+          }
+        },
+        "required": [
+          "planId"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "planId": "premium_monthly"
+        }
+      },
+      "VerifyRazorpayCheckout": {
+        "type": "object",
+        "properties": {
+          "razorpay_payment_id": {
+            "type": "string",
+            "pattern": "^pay_[A-Za-z0-9]{6,40}$"
+          },
+          "razorpay_subscription_id": {
+            "type": "string",
+            "pattern": "^sub_[A-Za-z0-9]{6,40}$"
+          },
+          "razorpay_signature": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$/i"
+          }
+        },
+        "required": [
+          "razorpay_payment_id",
+          "razorpay_subscription_id",
+          "razorpay_signature"
+        ],
+        "additionalProperties": false
+      },
+      "CancelRazorpaySubscription": {
+        "type": "object",
+        "properties": {
+          "atPeriodEnd": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterPlayPurchase": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "purchaseToken": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "productId",
+          "purchaseToken"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "razorpay",
+              "play"
+            ]
+          },
+          "planId": {
+            "type": "string",
+            "enum": [
+              "premium_monthly",
+              "premium_yearly"
+            ]
+          },
+          "amountPaise": {
+            "type": "integer"
+          },
+          "refundedPaise": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "captured",
+              "failed",
+              "refunded",
+              "partially_refunded"
+            ]
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failureReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receiptAvailable": {
+            "type": "boolean",
+            "description": "NutriX receipts are for web payments; Google Play emails its own"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "planId",
+          "amountPaise",
+          "refundedPaise",
+          "currency",
+          "status",
+          "method",
+          "failureReason",
+          "paidAt",
+          "receiptNumber",
+          "receiptAvailable"
+        ]
+      },
+      "AdsConfig": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "premium",
+              "disabled",
+              "not_configured",
+              null
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "admob"
+            ]
+          },
+          "testMode": {
+            "type": "boolean"
+          },
+          "nonPersonalizedOnly": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "placements": {
+            "type": "object",
+            "properties": {
+              "today_banner": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "banner",
+                      "native"
+                    ]
+                  },
+                  "unitId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "format",
+                  "unitId"
+                ]
+              },
+              "progress_native": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "banner",
+                      "native"
+                    ]
+                  },
+                  "unitId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "format",
+                  "unitId"
+                ]
+              },
+              "diet_banner": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "banner",
+                      "native"
+                    ]
+                  },
+                  "unitId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "format",
+                  "unitId"
+                ]
+              },
+              "workout_history_banner": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "banner",
+                      "native"
+                    ]
+                  },
+                  "unitId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "format",
+                  "unitId"
+                ]
+              }
+            }
+          },
+          "blockedScreens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "frequency": {
+            "type": "object",
+            "properties": {
+              "maxPerScreen": {
+                "type": "integer"
+              },
+              "minRefreshSeconds": {
+                "type": "integer"
+              },
+              "interstitials": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "maxPerScreen",
+              "minRefreshSeconds",
+              "interstitials"
+            ]
+          },
+          "rewarded": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "unitId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "unitId"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "reason",
+          "provider",
+          "testMode",
+          "nonPersonalizedOnly",
+          "placements",
+          "blockedScreens",
+          "frequency",
+          "rewarded"
+        ]
+      },
+      "WebhookAck": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "ignored",
+              "duplicate"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
       }
     },
     "parameters": {}
@@ -23014,6 +23822,626 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/billing/plans": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Premium plans and prices (public)",
+        "description": "Prices are in paise and include GST. `providers.*.available` says which stores can sell on this server right now. Benefits marked `available: false` arrive when the feature is switched on.",
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlans"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/entitlement": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your plan: free or Premium, from which store, until when",
+        "description": "Combines web (Razorpay), Google Play and staff grants; the highest active one wins. `status` is shown even on the free tier (e.g. `on_hold` after failed renewals) so the app can say what to fix.",
+        "responses": {
+          "200": {
+            "description": "Entitlement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/razorpay/subscriptions": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a web subscription (Razorpay Checkout)",
+        "description": "Returns what Razorpay Checkout needs (`subscription_id`, `key`). An unpaid checkout from the last day for the same plan is reused. Requires `Idempotency-Key`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRazorpaySubscription"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Checkout details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RazorpayCheckout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_SUBSCRIBED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PAYMENT_PROVIDER_ERROR: the store could not be reached",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/razorpay/verify": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Confirm a finished checkout (Checkout success handler fields)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRazorpayCheckout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entitlement after the payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_SIGNATURE or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not your subscription",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PAYMENT_PROVIDER_ERROR: the store could not be reached",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/razorpay/cancel": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel the web subscription (by default at the end of the paid period)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRazorpaySubscription"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entitlement after cancelling",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No web subscription",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PAYMENT_PROVIDER_ERROR: the store could not be reached",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/play/purchases": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Report a Google Play subscription purchase (verified with Google, then acknowledged)",
+        "description": "Send after every successful purchase and on app start for restored purchases. Returns 503 while Google Play billing is not configured on the server (hide Play purchase then).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPlayPurchase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entitlement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: Google Play does not recognise this purchase",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PURCHASE_IN_USE: belongs to another NutriX account",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PAYMENT_PROVIDER_ERROR: the store could not be reached",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/payments": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Payment history (newest first)",
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/payments/{id}/receipt.pdf": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Payment receipt as a PDF (web payments; not a GST tax invoice)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF attachment",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No receipt for this payment",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ads/config": {
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "summary": "Where the app may show ads, and which ad units to use",
+        "description": "Signed-in Premium users get `enabled: false` (reason `premium`). Ads are never shown on these screens: workout_session, onboarding, health, coach, privacy, paywall, billing, settings. Only non-personalised ads. Optional bearer token.",
+        "responses": {
+          "200": {
+            "description": "Ads config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdsConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/razorpay": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Razorpay webhook (signed with X-Razorpay-Signature)",
+        "description": "Subscription and payment events. De-duplicated by X-Razorpay-Event-Id; state always comes from a fresh fetch, so delivery order does not matter. Non-2xx makes Razorpay retry.",
+        "responses": {
+          "200": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_SIGNATURE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/play-rtdn": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Google Play real-time developer notifications (Pub/Sub push, OIDC-authenticated)",
+        "responses": {
+          "200": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bad push token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: this payment method is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/admob-ssv": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "AdMob rewarded-ad server-side verification callback (ECDSA-signed query)",
+        "description": "Rewards are off (`rewarded.enabled: false`) until there is something to spend credits on; verified callbacks are then acknowledged and ignored.",
+        "responses": {
+          "200": {
+            "description": "Verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "credited",
+                        "duplicate",
+                        "ignored"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad signature"
           }
         }
       }

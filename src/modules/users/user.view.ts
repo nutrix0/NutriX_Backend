@@ -23,6 +23,15 @@ export const MeResponse = z
       nextStep: z.string().nullable(),
     }),
     createdAt: z.string(),
+    entitlement: z
+      .object({
+        tier: z.enum(['free', 'premium']),
+        status: z.enum(['active', 'grace', 'on_hold', 'paused', 'cancelled', 'expired']).nullable(),
+        planId: z.enum(['premium_monthly', 'premium_yearly']).nullable(),
+        currentPeriodEnd: z.string().nullable(),
+        cancelAtPeriodEnd: z.boolean(),
+      })
+      .describe('Free or Premium; details in GET /v1/billing/entitlement'),
     deletionScheduledFor: z
       .string()
       .nullable()
@@ -33,12 +42,22 @@ export const MeResponse = z
   .meta({ id: 'Me' });
 export type MeResponse = z.infer<typeof MeResponse>;
 
+export type EntitlementSummary = MeResponse['entitlement'];
+export const FREE_SUMMARY: EntitlementSummary = {
+  tier: 'free',
+  status: null,
+  planId: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+};
+
 export type UserWithId = UserDoc & { _id: Types.ObjectId; createdAt: Date };
 
 export function toMe(
   user: UserWithId,
   profile: { displayName: string | null; onboarding: MeResponse['onboarding'] },
   deletionScheduledFor: Date | null = null,
+  entitlement: EntitlementSummary = FREE_SUMMARY,
 ): MeResponse {
   return {
     id: user._id.toString(),
@@ -55,6 +74,7 @@ export function toMe(
     displayName: profile.displayName,
     onboarding: profile.onboarding,
     createdAt: user.createdAt.toISOString(),
+    entitlement,
     deletionScheduledFor: deletionScheduledFor?.toISOString() ?? null,
   };
 }

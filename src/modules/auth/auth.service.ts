@@ -10,7 +10,13 @@ import { currentNoticeVersion } from '../consents/consent.service.js';
 import type { EmailOutbox } from '../email/email.outbox.js';
 import type { ProfileService } from '../profile/profile.service.js';
 import type { UserModel } from '../users/user.model.js';
-import { toMe, type MeResponse, type UserWithId } from '../users/user.view.js';
+import {
+  FREE_SUMMARY,
+  toMe,
+  type EntitlementSummary,
+  type MeResponse,
+  type UserWithId,
+} from '../users/user.view.js';
 import type { AuthCodeService } from './auth-code.service.js';
 import type { Device, GoogleSignInRequest, RegisterRequest } from './auth.schemas.js';
 import type { GoogleIdTokenVerifier } from './google.js';
@@ -68,6 +74,8 @@ export interface AuthServiceDeps {
   logger: Logger;
   /** When the user's account is scheduled for deletion (privacy module), or null. */
   deletionScheduledFor?: (userId: string) => Promise<Date | null>;
+  /** Free or Premium (billing module); everyone is free without it. */
+  entitlementSummary?: (userId: string) => Promise<EntitlementSummary>;
 }
 
 function parseDob(dob: string): Date {
@@ -139,7 +147,12 @@ export class AuthService {
 
   private async view(user: UserWithId): Promise<MeResponse> {
     const userId = user._id.toString();
-    return toMe(user, await this.deps.profiles.summary(userId), await this.deletionDate(user));
+    const [profile, deletion, entitlement] = await Promise.all([
+      this.deps.profiles.summary(userId),
+      this.deletionDate(user),
+      this.deps.entitlementSummary?.(userId) ?? Promise.resolve(FREE_SUMMARY),
+    ]);
+    return toMe(user, profile, deletion, entitlement);
   }
 
   async me(userId: string): Promise<MeResponse> {

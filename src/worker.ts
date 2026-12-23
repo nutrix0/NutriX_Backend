@@ -8,6 +8,7 @@ import { createLogger } from './core/logger.js';
 import { createQueue, createWorker, QueueName, queuePrefix } from './core/queue/queues.js';
 import { closeRedis, createRedis } from './core/redis/redis.js';
 import { RedisLoginThrottle } from './modules/auth/login-throttle.js';
+import { RedisEntitlementCache } from './modules/billing/entitlement.service.js';
 import { RedisRevocationList } from './modules/auth/revocation.js';
 import { EMAIL_JOB_NAME, QueueEmailOutbox } from './modules/email/email.outbox.js';
 import { SmtpEmailSender } from './modules/email/email.sender.js';
@@ -18,6 +19,10 @@ import {
   WEEKLY_REPORTS_SCHEDULER_ID,
 } from './modules/progress/progress-jobs.js';
 import { ERASURE_JOB_NAME, ERASURE_SCHEDULER_ID } from './modules/privacy/privacy.service.js';
+import {
+  BILLING_RECONCILE_JOB,
+  BILLING_RECONCILE_SCHEDULER_ID,
+} from './modules/billing/billing.service.js';
 import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_JOB_NAME,
@@ -73,6 +78,7 @@ const services = buildServices(env, logger, {
   outbox: new QueueEmailOutbox(emailQueue),
   aiCounters: new RedisAiCounterStore(commands),
   aiJobs: new BullMqAiJobQueue(aiQueue),
+  entitlementCache: new RedisEntitlementCache(commands),
 });
 const aiWorker = createWorker(
   QueueName.ai,
@@ -158,6 +164,26 @@ const privacyWorker = createWorker(
   { concurrency: 1, lockDuration: 30 * 60_000 },
 );
 
+// Billing: re-check subscriptions with Razorpay / Google Play every 6 hours (missed webhooks).
+const billingQueue = createQueue(QueueName.billing, connection, prefix);
+await billingQueue.upsertJobScheduler(
+  BILLING_RECONCILE_SCHEDULER_ID,
+  { pattern: '20 */6 * * *' },
+  { name: BILLING_RECONCILE_JOB, opts: { attempts: 1, removeOnComplete: true, removeOnFail: 100 } },
+);
+const billingWorker = createWorker(
+  QueueName.billing,
+  async (job) => {
+    if (job.name !== BILLING_RECONCILE_JOB)
+      throw new Error(`unknown job "${job.name}" on queue ${QueueName.billing}`);
+    const result = await services.billing.reconcile(500);
+    logger.info({ jobId: job.id, ...result }, 'billing reconcile run');
+  },
+  connection,
+  prefix,
+  { concurrency: 1, lockDuration: 30 * 60_000 },
+);
+
 const emailSender = new SmtpEmailSender(env.SMTP_URL, env.EMAIL_FROM);
 const emailWorker = createWorker(
   QueueName.email,
@@ -174,7 +200,14 @@ const emailWorker = createWorker(
   { concurrency: 5 },
 );
 
-for (const worker of [systemWorker, emailWorker, aiWorker, progressWorker, privacyWorker]) {
+for (const worker of [
+  systemWorker,
+  emailWorker,
+  aiWorker,
+  progressWorker,
+  privacyWorker,
+  billingWorker,
+]) {
   worker.on('failed', (job, err) => {
     logger.error({ err, jobId: job?.id, jobName: job?.name, queue: worker.name }, 'job failed');
   });
@@ -193,6 +226,7 @@ logger.info(
       QueueName.ai,
       QueueName.progress,
       QueueName.privacy,
+      QueueName.billing,
     ],
   },
   'worker started',
@@ -210,6 +244,7 @@ registerShutdown(
           aiWorker.close(),
           progressWorker.close(),
           privacyWorker.close(),
+          billingWorker.close(),
         ]).then(() => undefined),
     },
     { name: 'smtp', run: () => (emailSender.close(), Promise.resolve()) },
@@ -222,6 +257,7 @@ registerShutdown(
           aiQueue.close(),
           progressQueue.close(),
           privacyQueue.close(),
+          billingQueue.close(),
         ]).then(() => undefined),
     },
     {

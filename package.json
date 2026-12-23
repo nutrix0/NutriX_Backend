@@ -32,6 +32,7 @@
     "content:achievements": "tsx --env-file-if-exists=.env scripts/import-achievements.ts",
     "content:foods:build": "tsx scripts/build-foods.ts",
     "content:nutrition:check": "tsx scripts/check-nutrition.ts",
+    "billing:razorpay:plans": "tsx --env-file-if-exists=.env scripts/billing-razorpay-plans.ts",
     "evals": "vitest run --config vitest.evals.config.ts"
   },
   "dependencies": {

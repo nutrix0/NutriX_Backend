@@ -158,6 +158,15 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | POST                | `/v1/public/deletion-requests` · `/confirm`                                              | none             | Deletion without the app: always 202; emailed single-use link → confirm                        |
 | GET                 | `/v1/public/recipes`                                                                     | none             | Recipe list/search with pagination (cacheable)                                                 |
 | GET                 | `/v1/public/sitemap`                                                                     | none             | Slug, names and `updatedAt` of every published exercise, food and recipe                       |
+| GET                 | `/v1/billing/plans`                                                                      | none             | Premium plans, prices, provider availability, benefits (cached 5 min)                          |
+| GET                 | `/v1/billing/entitlement`                                                                | bearer           | Premium tier, source, status, period, grace, features, `playAccountId`, `pendingCheckout`      |
+| POST                | `/v1/billing/razorpay/subscriptions`                                                     | bearer + key     | Start a web checkout → Razorpay Checkout options; `409 ALREADY_SUBSCRIBED` if Premium          |
+| POST                | `/v1/billing/razorpay/verify` · `/cancel`                                                | bearer           | Confirm a paid checkout (signature + fetch) / stop renewal at period end                       |
+| POST                | `/v1/billing/play/purchases`                                                             | bearer           | Register a Play purchase token; `409 PURCHASE_IN_USE`; `503` until Play is configured          |
+| GET                 | `/v1/billing/payments` · `/{id}/receipt.pdf`                                             | bearer           | Payment history; receipt PDF (not a GST invoice)                                               |
+| GET                 | `/v1/ads/config`                                                                         | optional         | Whether to show ads, placements, AdMob unit ids, frequency caps                                |
+| POST                | `/v1/webhooks/razorpay` · `/v1/webhooks/play-rtdn`                                       | signature        | Provider webhooks; see [billing.md](billing.md)                                                |
+| GET                 | `/v1/webhooks/admob-ssv`                                                                 | signature        | Rewarded-ad verification (ignored while rewarded ads are off)                                  |
 
 Meal and workout plans include `generation`: `null` for plans built directly, otherwise the job's provenance (`mode` `ai` or `template`, `model`, `promptVersion`, `attempts`, `fallbackReason`, `jobId`). Show "standard plan" when `mode` is `template`.
 

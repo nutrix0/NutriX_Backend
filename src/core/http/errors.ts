@@ -40,6 +40,10 @@ export const ErrorCode = {
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
   PROPOSAL_EXPIRED: 'PROPOSAL_EXPIRED',
   PROPOSAL_STALE: 'PROPOSAL_STALE',
+  ALREADY_SUBSCRIBED: 'ALREADY_SUBSCRIBED',
+  PURCHASE_IN_USE: 'PURCHASE_IN_USE',
+  INVALID_SIGNATURE: 'INVALID_SIGNATURE',
+  PAYMENT_PROVIDER_ERROR: 'PAYMENT_PROVIDER_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL: 'INTERNAL',
 } as const;
@@ -100,6 +104,10 @@ const DEFAULT_TITLES: Record<ErrorCode, string> = {
   AI_UNAVAILABLE: 'The AI coach is not available right now',
   PROPOSAL_EXPIRED: 'This suggestion has expired',
   PROPOSAL_STALE: 'This suggestion no longer fits your plan',
+  ALREADY_SUBSCRIBED: 'You already have Premium',
+  PURCHASE_IN_USE: 'This purchase belongs to another account',
+  INVALID_SIGNATURE: 'Signature verification failed',
+  PAYMENT_PROVIDER_ERROR: 'The payment provider could not be reached',
   SERVICE_UNAVAILABLE: 'Service temporarily unavailable',
   INTERNAL: 'Internal server error',
 };

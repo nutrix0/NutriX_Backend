@@ -10,6 +10,7 @@ import {
   type ApiRegistry,
 } from './core/openapi/registry.js';
 import { authRouter, registerAuthOpenApi } from './modules/auth/auth.routes.js';
+import { billingRouter, registerBillingOpenApi } from './modules/billing/billing.routes.js';
 import { coachRouter, registerCoachOpenApi } from './modules/coach/coach.routes.js';
 import { consentRouter, registerConsentOpenApi } from './modules/consents/consent.routes.js';
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
@@ -53,6 +54,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerCoachOpenApi(registry);
   registerPrivacyOpenApi(registry);
   registerSitemapOpenApi(registry);
+  registerBillingOpenApi(registry);
   return registry;
 }
 
@@ -94,6 +96,16 @@ export function buildV1Router(deps: V1Dependencies): Router {
         requireAuth: s.requireAuth,
         limiter: deps.limiter,
         hashIp: s.hashIp,
+        logger: s.logger,
+      }),
+    );
+    router.use(
+      billingRouter({
+        billing: s.billing,
+        ads: s.ads,
+        rewards: s.adRewards,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
         logger: s.logger,
       }),
     );

@@ -45,6 +45,20 @@ export function testServicesEnv(overrides: Partial<ServicesEnv> = {}): ServicesE
     PUSH_ENABLED: false,
     EXPO_ACCESS_TOKEN: undefined,
     WEB_BASE_URL: 'https://nutrix.test',
+    NODE_ENV: 'test',
+    // Billing is off by default in tests; billing suites inject fakes through adapters.
+    RAZORPAY_KEY_ID: undefined,
+    RAZORPAY_KEY_SECRET: undefined,
+    RAZORPAY_WEBHOOK_SECRET: undefined,
+    GOOGLE_PLAY_PACKAGE_NAME: 'in.nutrix.app',
+    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: undefined,
+    PLAY_RTDN_AUDIENCE: undefined,
+    PLAY_RTDN_SERVICE_ACCOUNT_EMAIL: undefined,
+    ADS_ENABLED: true,
+    ADMOB_ANDROID_BANNER_UNIT_ID: 'ca-app-pub-3940256099942544/9214589741',
+    ADMOB_ANDROID_NATIVE_UNIT_ID: 'ca-app-pub-3940256099942544/2247696110',
+    ADMOB_ANDROID_REWARDED_UNIT_ID: 'ca-app-pub-3940256099942544/5224354917',
+    ADS_REWARDED_ENABLED: false,
     ...overrides,
   };
 }
