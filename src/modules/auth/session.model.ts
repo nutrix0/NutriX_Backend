@@ -34,6 +34,7 @@ const sessionSchema = new Schema(
         'user_revoked',
         'account_claimed',
         'account_suspended',
+        'account_deletion',
         'admin',
       ],
     },

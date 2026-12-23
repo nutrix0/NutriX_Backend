@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import mongoose, { type Model } from 'mongoose';
+import mongoose, { Types, type Model } from 'mongoose';
 import { AiService } from './ai/ai.service.js';
 import { AiBudget } from './ai/budget.js';
 import { ClaudeProvider } from './ai/claude.provider.js';
@@ -15,6 +15,7 @@ import type { Env } from './config/env.js';
 import { LocalKeyWrapper } from './core/crypto/envelope.js';
 import { deriveKey } from './core/crypto/keys.js';
 import { ipHasher } from './core/http/context.js';
+import { IdempotencyRecord } from './core/http/idempotency.js';
 import type { Logger } from './core/logger.js';
 import { AuthCode } from './modules/auth/auth-code.model.js';
 import { AuthCodeService, DEFAULT_AUTH_CODE_CONFIG } from './modules/auth/auth-code.service.js';
@@ -83,6 +84,19 @@ import {
   WeeklyReport,
 } from './modules/progress/progress.models.js';
 import { ProgressService } from './modules/progress/progress.service.js';
+import {
+  clean,
+  DataExporter,
+  maskToken,
+  type ExportSection,
+} from './modules/privacy/data-export.js';
+import {
+  AccountDeletion,
+  DeletionLink,
+  DeletionRecord,
+  PrivacyAudit,
+} from './modules/privacy/privacy.models.js';
+import { PrivacyService, type ErasureStep } from './modules/privacy/privacy.service.js';
 import { DisabledPushSender, ExpoPushSender, type PushSender } from './modules/progress/push.js';
 
 export type ServicesEnv = Pick<
@@ -110,6 +124,7 @@ export type ServicesEnv = Pick<
   | 'AI_MAX_RETRIES'
   | 'PUSH_ENABLED'
   | 'EXPO_ACCESS_TOKEN'
+  | 'WEB_BASE_URL'
 >;
 
 /** Things that talk to Redis, queues or the network; swapped for in-memory fakes in tests. */
@@ -159,10 +174,12 @@ export interface Services {
   weeklyReports: WeeklyReportService;
   reminders: ReminderService;
   dashboard: DashboardService;
+  privacy: PrivacyService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
   registerLimitPerHour: number;
+  logger: Logger;
 }
 
 export const mongooseTransaction: TransactionRunner = (fn) => mongoose.connection.transaction(fn);
@@ -466,6 +483,136 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     throttleKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'login-throttle'),
     codeTtlMinutes: DEFAULT_AUTH_CODE_CONFIG.ttlMinutes,
     logger,
+    deletionScheduledFor: async (userId) =>
+      (
+        await AccountDeletion.findOne(
+          { userId: new Types.ObjectId(userId) },
+          { scheduledFor: 1 },
+        ).lean<{ scheduledFor: Date }>()
+      )?.scheduledFor ?? null,
+  });
+
+  // ----- Privacy (Phase 8): data export and account erasure (DPDP) ----------------------------
+  const oid = (userId: string) => new Types.ObjectId(userId);
+  const byUser =
+    (...models: Model<object>[]) =>
+    async (userId: string) => {
+      for (const model of models) await model.deleteMany({ userId: oid(userId) });
+    };
+  const m = (model: unknown) => model as Model<object>;
+  /** Every collection with a user id is emptied here (test/integration/privacy.test.ts checks). */
+  const erasure: ErasureStep[] = [
+    { name: 'sessions', collections: ['sessions'], run: byUser(m(Session)) },
+    {
+      name: 'coach',
+      collections: ['coach_messages', 'coach_conversations', 'coach_proposals', 'coach_memories'],
+      run: (id) => coach.deleteForUser(id),
+    },
+    { name: 'ai', collections: ['ai_jobs', 'ai_usage'], run: byUser(m(AiJob), m(AiUsage)) },
+    {
+      name: 'workout plans',
+      collections: ['workout_plans'],
+      run: (id) => workoutPlans.deleteForUser(id),
+    },
+    {
+      name: 'workout sessions',
+      collections: ['workout_sessions', 'personal_records'],
+      run: (id) => workoutSessions.deleteForUser(id),
+    },
+    { name: 'meal plans', collections: ['meal_plans'], run: (id) => mealPlans.deleteForUser(id) },
+    {
+      name: 'food log',
+      collections: ['food_log_entries', 'water_entries'],
+      run: (id) => foodLogs.deleteForUser(id),
+    },
+    {
+      name: 'progress logs',
+      collections: ['body_metrics', 'sleep_logs', 'step_logs'],
+      run: (id) => progressLogs.deleteForUser(id),
+    },
+    { name: 'badges', collections: ['user_achievements'], run: (id) => progress.deleteForUser(id) },
+    {
+      name: 'weekly reports',
+      collections: ['weekly_reports'],
+      run: (id) => weeklyReports.deleteForUser(id),
+    },
+    {
+      name: 'notifications',
+      collections: ['notifications', 'notification_preferences', 'push_tokens'],
+      run: (id) => notifications.deleteForUser(id),
+    },
+    { name: 'targets', collections: ['targets'], run: byUser(m(TargetsRecord)) },
+    { name: 'health', collections: ['health_profiles'], run: (id) => health.deleteForUser(id) },
+    { name: 'profile', collections: ['profiles'], run: byUser(m(Profile)) },
+    { name: 'consents', collections: ['consents'], run: byUser(m(Consent)) },
+    { name: 'auth codes', collections: ['auth_codes'], run: byUser(m(AuthCode)) },
+    {
+      name: 'idempotency keys',
+      collections: ['idempotency_keys'],
+      run: async (id) => {
+        await IdempotencyRecord.deleteMany({ userId: id });
+      },
+    },
+    { name: 'deletion links', collections: ['deletion_link_tokens'], run: byUser(m(DeletionLink)) },
+    // Crypto-shredding last: anything encrypted that survives anywhere (backups) is unreadable.
+    { name: 'encryption key', collections: ['user_keys'], run: (id) => cipher.destroyKey(id) },
+  ];
+  const sessionView = (d: Record<string, unknown>) => {
+    const { device, userAgent, createdAt, lastUsedAt, expiresAt, revokedAt, revokeReason } = d;
+    return { device, userAgent, createdAt, lastUsedAt, expiresAt, revokedAt, revokeReason };
+  };
+  const section = (
+    key: string,
+    collection: string,
+    model: unknown,
+    view?: ExportSection['view'],
+  ): ExportSection => ({ key, collection, model: m(model), ...(view ? { view } : {}) });
+  const exportSections: ExportSection[] = [
+    section('sessions', 'sessions', Session, sessionView),
+    section('profile', 'profiles', Profile),
+    section('consents', 'consents', Consent),
+    section('targets', 'targets', TargetsRecord),
+    section('workoutPlans', 'workout_plans', WorkoutPlan),
+    section('workoutSessions', 'workout_sessions', WorkoutSession),
+    section('personalRecords', 'personal_records', PersonalRecord),
+    section('mealPlans', 'meal_plans', MealPlan),
+    section('foodLog', 'food_log_entries', FoodLogEntry),
+    section('water', 'water_entries', WaterEntry),
+    section('bodyMetrics', 'body_metrics', BodyMetric),
+    section('sleep', 'sleep_logs', SleepLog),
+    section('steps', 'step_logs', StepLog),
+    section('badges', 'user_achievements', UserAchievement),
+    section('weeklyReports', 'weekly_reports', WeeklyReport),
+    section('notificationPreferences', 'notification_preferences', NotificationPreferences),
+    section('notifications', 'notifications', Notification),
+    section('pushTokens', 'push_tokens', PushToken, (d) => ({
+      ...(clean(d) as object),
+      token: typeof d.token === 'string' ? maskToken(d.token) : null,
+    })),
+    section('coachConversations', 'coach_conversations', CoachConversation),
+    section('coachMessages', 'coach_messages', CoachMessage),
+    section('coachMemories', 'coach_memories', CoachMemory),
+    section('coachProposals', 'coach_proposals', CoachProposal),
+    section('aiJobs', 'ai_jobs', AiJob),
+    section('aiUsage', 'ai_usage', AiUsage),
+  ];
+  const privacy = new PrivacyService({
+    users: User,
+    deletions: AccountDeletion,
+    links: DeletionLink,
+    records: DeletionRecord,
+    audit: PrivacyAudit,
+    auth,
+    sessions,
+    outbox: adapters.outbox,
+    transaction,
+    exporter: new DataExporter({ sections: exportSections, health, consents }),
+    erasure,
+    pepper: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'privacy-subject'),
+    linkKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'deletion-links'),
+    webBaseUrl: env.WEB_BASE_URL,
+    logger,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
   });
 
   return {
@@ -496,9 +643,11 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     weeklyReports,
     reminders,
     dashboard,
+    privacy,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),
     registerLimitPerHour: env.AUTH_REGISTER_LIMIT_PER_HOUR,
+    logger,
   };
 }

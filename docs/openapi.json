@@ -166,6 +166,7 @@
               "INVALID_REFRESH_TOKEN",
               "INVALID_CREDENTIALS",
               "INVALID_CODE",
+              "INVALID_LINK",
               "FORBIDDEN",
               "AGE_RESTRICTED",
               "CONSENT_REQUIRED",
@@ -372,6 +373,13 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "deletionScheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the account is scheduled to be permanently deleted (ISO instant), or null. While set, show a banner with \"Cancel deletion\" (DELETE /v1/privacy/deletion)."
           }
         },
         "required": [
@@ -388,7 +396,8 @@
           "hasPassword",
           "displayName",
           "onboarding",
-          "createdAt"
+          "createdAt",
+          "deletionScheduledFor"
         ]
       },
       "RegisterRequest": {
@@ -557,7 +566,7 @@
         ],
         "additionalProperties": false
       },
-      "Tokens": {
+      "RefreshResult": {
         "type": "object",
         "properties": {
           "tokenType": {
@@ -578,6 +587,13 @@
           },
           "refreshTokenExpiresAt": {
             "type": "string"
+          },
+          "deletionScheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set while the account is scheduled for deletion (ISO instant)"
           }
         },
         "required": [
@@ -585,7 +601,8 @@
           "accessToken",
           "accessTokenExpiresAt",
           "refreshToken",
-          "refreshTokenExpiresAt"
+          "refreshTokenExpiresAt",
+          "deletionScheduledFor"
         ]
       },
       "RefreshRequest": {
@@ -14502,6 +14519,196 @@
           "conversationId",
           "createdAt"
         ]
+      },
+      "DeletionStatus": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "none"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "scheduled"
+                ]
+              },
+              "requestedAt": {
+                "type": "string"
+              },
+              "scheduledFor": {
+                "type": "string",
+                "description": "When the account and all its data are erased"
+              }
+            },
+            "required": [
+              "status",
+              "requestedAt",
+              "scheduledFor"
+            ]
+          }
+        ],
+        "example": {
+          "status": "scheduled",
+          "requestedAt": "2026-12-23T10:00:00.000Z",
+          "scheduledFor": "2027-01-22T10:00:00.000Z"
+        }
+      },
+      "DeletionCodeSent": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt"
+        ]
+      },
+      "RequestDeletion": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Accounts with a password send `password`; Google-only accounts send the emailed `code` (POST /v1/privacy/deletion/code).",
+        "example": {
+          "password": "correct horse battery"
+        }
+      },
+      "DeletionRequestAccepted": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PublicDeletionRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "asha@example.com"
+        }
+      },
+      "PublicDeletionConfirm": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "Sitemap": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapEntry"
+            }
+          },
+          "foods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapEntry"
+            }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapEntry"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "exercises",
+          "foods",
+          "recipes"
+        ]
+      },
+      "SitemapEntry": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "hi": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "en",
+              "hi"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "updatedAt"
+        ]
       }
     },
     "parameters": {}
@@ -14864,7 +15071,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tokens"
+                  "$ref": "#/components/schemas/RefreshResult"
                 }
               }
             }
@@ -18546,6 +18753,83 @@
           },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/recipes": {
+      "get": {
+        "tags": [
+          "Foods"
+        ],
+        "summary": "List or search recipes (public, cacheable; paginate with cursor)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "mid_morning",
+                "lunch",
+                "evening_snack",
+                "dinner",
+                "bedtime"
+              ]
+            },
+            "required": false,
+            "name": "slot",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -22295,6 +22579,438 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/export": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download all your data as one JSON file (5 a day)",
+        "description": "Account, profile, health answers (decrypted, if health consent is granted), targets, consents, workouts, meals, progress logs, badges, notifications, coach chats and memories, and AI usage. Streamed as an attachment named nutrix-export-YYYY-MM-DD.json. Sections listed under `excluded` are left out on purpose, with the reason.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "description": "Where the request comes from, for the audit trail"
+            },
+            "required": false,
+            "description": "Where the request comes from, for the audit trail",
+            "name": "x-client-platform",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "integer"
+                    },
+                    "generatedAt": {
+                      "type": "string"
+                    },
+                    "account": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "schemaVersion",
+                    "generatedAt",
+                    "account"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/deletion": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether the account is scheduled for deletion, and when",
+        "responses": {
+          "200": {
+            "description": "Deletion status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete my account (after 30 days; cancellable until then)",
+        "description": "Re-authenticates, schedules erasure for now + 30 days, signs out every device (including this one) and emails the date. Asking again while scheduled returns the existing schedule.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "description": "Where the request comes from, for the audit trail"
+            },
+            "required": false,
+            "description": "Where the request comes from, for the audit trail",
+            "name": "x-client-platform",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDeletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Scheduled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_CREDENTIALS, INVALID_CODE or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS (wrong passwords) or RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel a scheduled deletion",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "description": "Where the request comes from, for the audit trail"
+            },
+            "required": false,
+            "description": "Where the request comes from, for the audit trail",
+            "name": "x-client-platform",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not scheduled any more",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT: erasure has already started",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/deletion/code": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Email a 6-digit confirmation code (accounts without a password only)",
+        "responses": {
+          "202": {
+            "description": "Code sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionCodeSent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT: the account has a password; confirm with it instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS (resend cooldown) or RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/deletion-requests": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Request account deletion by email, without the app",
+        "description": "Always 202, whether or not an account uses the address. If one does, it gets a single-use link to ${WEB_BASE_URL}/delete-account/confirm?token=…, valid for 24 hours.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicDeletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequestAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/deletion-requests/confirm": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Confirm a deletion request from the emailed link",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicDeletionConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Scheduled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_LINK or VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/sitemap": {
+      "get": {
+        "tags": [
+          "Public content"
+        ],
+        "summary": "Slugs of every published exercise, food and recipe (for sitemaps and SSG)",
+        "responses": {
+          "200": {
+            "description": "All public pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sitemap"
                 }
               }
             }

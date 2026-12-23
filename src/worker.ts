@@ -17,6 +17,7 @@ import {
   REMINDERS_SCHEDULER_ID,
   WEEKLY_REPORTS_SCHEDULER_ID,
 } from './modules/progress/progress-jobs.js';
+import { ERASURE_JOB_NAME, ERASURE_SCHEDULER_ID } from './modules/privacy/privacy.service.js';
 import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_JOB_NAME,
@@ -130,6 +131,33 @@ const progressWorker = createWorker(
 );
 logger.info({ push: env.PUSH_ENABLED ? 'expo' : 'disabled' }, 'push delivery');
 
+// Privacy: erase accounts whose deletion grace period is over, daily at 03:30 IST (22:00 UTC).
+const privacyQueue = createQueue(QueueName.privacy, connection, prefix);
+await privacyQueue.upsertJobScheduler(
+  ERASURE_SCHEDULER_ID,
+  { pattern: '0 22 * * *' },
+  { name: ERASURE_JOB_NAME, opts: { attempts: 3, removeOnComplete: true, removeOnFail: 100 } },
+);
+const privacyWorker = createWorker(
+  QueueName.privacy,
+  async (job) => {
+    if (job.name !== ERASURE_JOB_NAME)
+      throw new Error(`unknown job "${job.name}" on queue ${QueueName.privacy}`);
+    // Batches of 100 until nothing is due; each erasure is idempotent, so retries are safe.
+    let total = { erased: 0, failed: 0 };
+    for (;;) {
+      const run = await services.privacy.runErasure(100);
+      total = { erased: total.erased + run.erased, failed: total.failed + run.failed };
+      if (run.erased === 0 || run.erased + run.failed < 100) break;
+    }
+    logger.info({ jobId: job.id, ...total }, 'erasure run');
+    if (total.failed > 0) throw new Error(`${total.failed} account erasures failed; will retry`);
+  },
+  connection,
+  prefix,
+  { concurrency: 1, lockDuration: 30 * 60_000 },
+);
+
 const emailSender = new SmtpEmailSender(env.SMTP_URL, env.EMAIL_FROM);
 const emailWorker = createWorker(
   QueueName.email,
@@ -146,7 +174,7 @@ const emailWorker = createWorker(
   { concurrency: 5 },
 );
 
-for (const worker of [systemWorker, emailWorker, aiWorker, progressWorker]) {
+for (const worker of [systemWorker, emailWorker, aiWorker, progressWorker, privacyWorker]) {
   worker.on('failed', (job, err) => {
     logger.error({ err, jobId: job?.id, jobName: job?.name, queue: worker.name }, 'job failed');
   });
@@ -158,7 +186,15 @@ for (const worker of [systemWorker, emailWorker, aiWorker, progressWorker]) {
 // Write one heartbeat immediately so /readyz reports the worker without waiting 30s.
 await writeHeartbeat(connection, env.REDIS_KEY_PREFIX);
 logger.info(
-  { queues: [QueueName.system, QueueName.email, QueueName.ai, QueueName.progress] },
+  {
+    queues: [
+      QueueName.system,
+      QueueName.email,
+      QueueName.ai,
+      QueueName.progress,
+      QueueName.privacy,
+    ],
+  },
   'worker started',
 );
 
@@ -173,6 +209,7 @@ registerShutdown(
           emailWorker.close(),
           aiWorker.close(),
           progressWorker.close(),
+          privacyWorker.close(),
         ]).then(() => undefined),
     },
     { name: 'smtp', run: () => (emailSender.close(), Promise.resolve()) },
@@ -184,6 +221,7 @@ registerShutdown(
           emailQueue.close(),
           aiQueue.close(),
           progressQueue.close(),
+          privacyQueue.close(),
         ]).then(() => undefined),
     },
     {

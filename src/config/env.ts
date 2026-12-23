@@ -89,6 +89,12 @@ const EnvSchema = z.object({
     .string({ error: 'SMTP_URL is required' })
     .regex(/^smtps?:\/\//, 'must start with smtp:// or smtps://'),
   EMAIL_FROM: z.string().min(3).default('NutriX <no-reply@nutrix.local>'),
+  /** Public website origin, for links in emails (privacy settings, account-deletion confirm). */
+  WEB_BASE_URL: z
+    .string()
+    .regex(/^https?:\/\/[^\s/]+(\/[^\s]*)?$/, 'must be an http(s) URL')
+    .default('http://localhost:3000')
+    .transform((v) => v.replace(/\/+$/, '')),
 
   /**
    * Anthropic API key. Unset or empty = AI disabled: plan generation uses the deterministic

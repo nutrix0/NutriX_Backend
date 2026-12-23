@@ -10,6 +10,8 @@ export const QueueName = {
   ai: 'ai',
   /** Progress: reminders and deferred pushes (every 15 min), weekly reports (hourly). */
   progress: 'progress',
+  /** Privacy: daily erasure of accounts whose 30-day deletion grace period is over. */
+  privacy: 'privacy',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

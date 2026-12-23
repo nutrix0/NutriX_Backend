@@ -37,6 +37,11 @@ export interface AuthTokens {
   refreshTokenExpiresAt: string;
 }
 
+export interface RefreshResult extends AuthTokens {
+  /** Set while the account is scheduled for deletion, so clients can show the cancel banner. */
+  deletionScheduledFor: string | null;
+}
+
 export interface AuthResult extends AuthTokens {
   user: MeResponse;
   /** True when this request created the account. */
@@ -61,6 +66,8 @@ export interface AuthServiceDeps {
   throttleKey: Buffer;
   codeTtlMinutes: number;
   logger: Logger;
+  /** When the user's account is scheduled for deletion (privacy module), or null. */
+  deletionScheduledFor?: (userId: string) => Promise<Date | null>;
 }
 
 function parseDob(dob: string): Date {
@@ -125,9 +132,18 @@ export class AuthService {
     }
   }
 
+  private async deletionDate(user: UserWithId): Promise<Date | null> {
+    if (user.status !== 'pending_deletion' || !this.deps.deletionScheduledFor) return null;
+    return this.deps.deletionScheduledFor(user._id.toString());
+  }
+
+  private async view(user: UserWithId): Promise<MeResponse> {
+    const userId = user._id.toString();
+    return toMe(user, await this.deps.profiles.summary(userId), await this.deletionDate(user));
+  }
+
   async me(userId: string): Promise<MeResponse> {
-    const user = await this.loadUser(userId);
-    return toMe(user, await this.deps.profiles.summary(userId));
+    return this.view(await this.loadUser(userId));
   }
 
   private async issue(
@@ -149,7 +165,7 @@ export class AuthService {
       accessTokenExpiresAt: access.expiresAt.toISOString(),
       refreshToken: session.refreshToken,
       refreshTokenExpiresAt: session.refreshExpiresAt.toISOString(),
-      user: toMe(user, await this.deps.profiles.summary(userId)),
+      user: await this.view(user),
       created,
     };
   }
@@ -363,7 +379,7 @@ export class AuthService {
     return this.issue(user, ctx, true);
   }
 
-  async refresh(refreshToken: string, ctx: RequestContext): Promise<AuthTokens> {
+  async refresh(refreshToken: string, ctx: RequestContext): Promise<RefreshResult> {
     const rotated = await this.deps.sessions.rotate(refreshToken, this.clientContext(ctx));
     const user = await this.deps.users.findById(rotated.userId).lean<UserWithId>();
     if (!user || user.status === 'suspended') {
@@ -381,6 +397,7 @@ export class AuthService {
       accessTokenExpiresAt: access.expiresAt.toISOString(),
       refreshToken: rotated.refreshToken,
       refreshTokenExpiresAt: rotated.refreshExpiresAt.toISOString(),
+      deletionScheduledFor: (await this.deletionDate(user))?.toISOString() ?? null,
     };
   }
 
@@ -421,7 +438,8 @@ export class AuthService {
   /** Always succeeds from the caller's point of view, so it can't reveal which emails exist. */
   async forgotPassword(email: string): Promise<void> {
     const user = await this.deps.users.findOne({ email }).lean<UserWithId>();
-    if (!user || user.status !== 'active') return;
+    // Accounts awaiting deletion can still reset a password, to sign in and cancel.
+    if (!user || user.status === 'suspended') return;
     try {
       const { code } = await this.deps.codes.issue(user._id.toString(), 'reset_password');
       await this.deps.outbox.enqueue({
@@ -473,6 +491,74 @@ export class AuthService {
     );
     await this.notifyPasswordChanged(user);
     return { otherSessionsRevoked: revoked };
+  }
+
+  /**
+   * Confirms it's really the account holder before a destructive action (account deletion):
+   * the password for accounts that have one, otherwise an emailed `delete_account` code.
+   * Wrong passwords count towards the same lockout as sign-in.
+   */
+  async reauthenticate(
+    userId: string,
+    proof: { password?: string | undefined; code?: string | undefined },
+  ) {
+    const user = await this.deps.users
+      .findById(userId)
+      .select('+passwordHash')
+      .lean<UserWithId & { passwordHash?: string }>();
+    if (!user) throw new AppError(401, ErrorCode.INVALID_TOKEN);
+    if (user.passwordHash) {
+      if (!proof.password) {
+        throw errors.validation([
+          { path: 'body.password', message: 'enter your password to confirm' },
+        ]);
+      }
+      const throttleKey = hmacHex(this.deps.throttleKey, user.email);
+      const lockedFor = await this.deps.throttle.lockedFor(throttleKey);
+      if (lockedFor > 0) {
+        throw new AppError(429, ErrorCode.TOO_MANY_ATTEMPTS, {
+          detail: 'Too many wrong passwords. Try again later.',
+          headers: { 'Retry-After': String(lockedFor) },
+        });
+      }
+      if (!(await this.deps.hasher.verify(user.passwordHash, proof.password))) {
+        await this.deps.throttle.recordFailure(throttleKey);
+        throw new AppError(400, ErrorCode.INVALID_CREDENTIALS, {
+          detail: 'The password is incorrect.',
+          errors: [{ path: 'body.password', message: 'is incorrect' }],
+        });
+      }
+      await this.deps.throttle.reset(throttleKey);
+      return user;
+    }
+    if (!proof.code) {
+      throw errors.validation([
+        {
+          path: 'body.code',
+          message: 'request a code with POST /v1/privacy/deletion/code, then send it here',
+        },
+      ]);
+    }
+    await this.deps.codes.consume(userId, 'delete_account', proof.code);
+    return user;
+  }
+
+  /** Emails a `delete_account` code to accounts that have no password (Google only). */
+  async sendDeleteAccountCode(userId: string): Promise<{ expiresAt: Date }> {
+    const user = await this.loadUser(userId);
+    if (user.authProviders.some((p) => p.provider === 'password')) {
+      throw new AppError(409, ErrorCode.CONFLICT, {
+        detail: 'This account has a password: confirm with your password instead of a code.',
+      });
+    }
+    const { code, expiresAt } = await this.deps.codes.issue(userId, 'delete_account');
+    await this.deps.outbox.enqueue({
+      template: 'delete_account_code',
+      to: user.email,
+      locale: user.locale,
+      data: { code, ttlMinutes: this.deps.codeTtlMinutes },
+    });
+    return { expiresAt };
   }
 
   private async setPassword(user: UserWithId, password: string, opts: { verifyEmail: boolean }) {

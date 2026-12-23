@@ -3,11 +3,24 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 7 (progress tracking and analytics) built.** AI (Phase 6) stays disabled until an
-> `ANTHROPIC_API_KEY` is configured: without a key the plan endpoints return the standard plan and
-> the coach returns `503 AI_UNAVAILABLE` for non-safety messages. Phases 1–6 are below.
+> **Status: Phase 8 (privacy rights and website content APIs) built.** AI (Phase 6) stays disabled
+> until an `ANTHROPIC_API_KEY` is configured: without a key the plan endpoints return the standard
+> plan and the coach returns `503 AI_UNAVAILABLE` for non-safety messages. Phases 1–7 are below.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 8
+
+| Area             | What exists                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data export      | `GET /v1/privacy/export`: everything about the user as one streamed JSON file (health answers decrypted with consent, push tokens masked, no hashes), 5 a day, audited |
+| Account deletion | Re-authenticated request (password, or emailed code for Google-only accounts), 30-day grace with cancel, all sessions revoked, en/hi emails, banner field on `/me`     |
+| Public deletion  | `POST /v1/public/deletion-requests` (Google Play's deletion URL): always 202, single-use 24 h link, hashed at rest, rate-limited by IP and per account                 |
+| Erasure job      | Daily BullMQ job: every module's data deleted, encryption key crypto-shredded, user removed; idempotent and resumable; only a hashed proof-of-erasure record stays     |
+| Coverage tests   | Every collection with a `userId` must be erased and exported (or excluded with a reason), checked against the registered Mongoose models                               |
+| Website content  | `GET /v1/public/sitemap` (every published slug + `updatedAt`) and `GET /v1/public/recipes` (paginated) for the Next.js SEO pages                                       |
+
+How it works and what the website and app should call: [docs/privacy.md](docs/privacy.md).
 
 ## What's in Phase 7
 

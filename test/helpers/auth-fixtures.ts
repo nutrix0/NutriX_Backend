@@ -44,6 +44,7 @@ export function testServicesEnv(overrides: Partial<ServicesEnv> = {}): ServicesE
     // Tests never send real pushes: off here, and suites that check push inject a fake sender.
     PUSH_ENABLED: false,
     EXPO_ACCESS_TOKEN: undefined,
+    WEB_BASE_URL: 'https://nutrix.test',
     ...overrides,
   };
 }
@@ -82,7 +83,10 @@ export class CapturingOutbox implements EmailOutbox {
     return Promise.resolve();
   }
   /** The 6-digit code in the most recent email of this template to this address. */
-  lastCode(to: string, template: 'verify_email' | 'reset_password'): string {
+  lastCode(
+    to: string,
+    template: 'verify_email' | 'reset_password' | 'delete_account_code',
+  ): string {
     const message = [...this.sent].reverse().find((m) => m.to === to && m.template === template);
     if (!message || !('code' in message.data)) throw new Error(`no ${template} email to ${to}`);
     return message.data.code;

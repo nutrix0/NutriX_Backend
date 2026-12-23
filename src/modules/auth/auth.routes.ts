@@ -46,6 +46,13 @@ const TokensResponse = z
   })
   .meta({ id: 'Tokens' });
 
+const RefreshResponse = TokensResponse.extend({
+  deletionScheduledFor: z
+    .string()
+    .nullable()
+    .describe('Set while the account is scheduled for deletion (ISO instant)'),
+}).meta({ id: 'RefreshResult' });
+
 const AuthResponse = TokensResponse.extend({ user: MeResponse, created: z.boolean() }).meta({
   id: 'AuthResult',
 });
@@ -242,7 +249,7 @@ export function registerAuthOpenApi(registry: ApiRegistry): void {
       'The old refresh token stops working. Re-using an old token ends the session (theft protection).',
     request: body(RefreshRequest),
     responses: {
-      200: { description: 'New tokens', ...jsonContent(TokensResponse) },
+      200: { description: 'New tokens', ...jsonContent(RefreshResponse) },
       401: problemResponse('INVALID_REFRESH_TOKEN'),
       ...common,
     },

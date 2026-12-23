@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Model } from 'mongoose';
 import { aiRouter, registerAiOpenApi } from './ai/ai.routes.js';
 import type { Services } from './container.js';
 import type { LimiterFactory } from './core/middleware/limiter-factory.js';
@@ -14,7 +15,11 @@ import { consentRouter, registerConsentOpenApi } from './modules/consents/consen
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
 import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
 import { nutritionRouter, registerNutritionOpenApi } from './modules/nutrition/nutrition.routes.js';
+import { privacyRouter, registerPrivacyOpenApi } from './modules/privacy/privacy.routes.js';
 import { progressRouter, registerProgressOpenApi } from './modules/progress/progress.routes.js';
+import { registerSitemapOpenApi, sitemapRouter } from './modules/public/sitemap.routes.js';
+import { Exercise } from './modules/workouts/exercise.model.js';
+import { Food, Recipe } from './modules/nutrition/food.model.js';
 import { profileRouter, registerProfileOpenApi } from './modules/profile/profile.routes.js';
 import { registerTargetsOpenApi, targetsRouter } from './modules/targets/targets.routes.js';
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
@@ -46,6 +51,8 @@ export function buildApiRegistry(): ApiRegistry {
   registerProgressOpenApi(registry);
   registerAiOpenApi(registry);
   registerCoachOpenApi(registry);
+  registerPrivacyOpenApi(registry);
+  registerSitemapOpenApi(registry);
   return registry;
 }
 
@@ -64,6 +71,13 @@ export function buildV1Router(deps: V1Dependencies): Router {
   if (s) {
     router.use(legalRouter(s.legal));
     router.use(
+      sitemapRouter({
+        exercises: Exercise as unknown as Model<object>,
+        foods: Food as unknown as Model<object>,
+        recipes: Recipe as unknown as Model<object>,
+      }),
+    );
+    router.use(
       authRouter({
         auth: s.auth,
         sessions: s.sessions,
@@ -74,6 +88,15 @@ export function buildV1Router(deps: V1Dependencies): Router {
       }),
     );
     router.use(meRouter({ auth: s.auth, requireAuth: s.requireAuth }));
+    router.use(
+      privacyRouter({
+        privacy: s.privacy,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+        hashIp: s.hashIp,
+        logger: s.logger,
+      }),
+    );
     router.use(
       consentRouter({ consents: s.consents, requireAuth: s.requireAuth, hashIp: s.hashIp }),
     );

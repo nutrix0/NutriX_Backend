@@ -23,6 +23,12 @@ export const MeResponse = z
       nextStep: z.string().nullable(),
     }),
     createdAt: z.string(),
+    deletionScheduledFor: z
+      .string()
+      .nullable()
+      .describe(
+        'When the account is scheduled to be permanently deleted (ISO instant), or null. While set, show a banner with "Cancel deletion" (DELETE /v1/privacy/deletion).',
+      ),
   })
   .meta({ id: 'Me' });
 export type MeResponse = z.infer<typeof MeResponse>;
@@ -32,6 +38,7 @@ export type UserWithId = UserDoc & { _id: Types.ObjectId; createdAt: Date };
 export function toMe(
   user: UserWithId,
   profile: { displayName: string | null; onboarding: MeResponse['onboarding'] },
+  deletionScheduledFor: Date | null = null,
 ): MeResponse {
   return {
     id: user._id.toString(),
@@ -48,5 +55,6 @@ export function toMe(
     displayName: profile.displayName,
     onboarding: profile.onboarding,
     createdAt: user.createdAt.toISOString(),
+    deletionScheduledFor: deletionScheduledFor?.toISOString() ?? null,
   };
 }

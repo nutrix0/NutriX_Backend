@@ -45,6 +45,8 @@ import {
   UserFoodDetailSchema,
 } from './nutrition.schemas.js';
 
+const RecipeListQuery = FoodSearchQuery.omit({ kind: true, category: true, suitableOnly: true });
+
 export interface NutritionRouterDeps {
   library: NutritionLibrary;
   plans: MealPlanService;
@@ -82,6 +84,16 @@ export function nutritionRouter(deps: NutritionRouterDeps): Router {
     const { params } = validateRequest(req, { params: FoodRefParams });
     const item = await deps.library.require(params.idOrSlug, 'food');
     res.json(await deps.library.detail(item, resolveLocale(req)));
+  });
+  router.get('/public/recipes', publicCache, async (req, res) => {
+    const { query } = validateRequest(req, { query: RecipeListQuery });
+    res.json(
+      await deps.library.search(
+        { ...query, kind: 'recipe', suitableOnly: false },
+        null,
+        resolveLocale(req),
+      ),
+    );
   });
   router.get('/public/recipes/:idOrSlug', publicCache, async (req, res) => {
     const { params } = validateRequest(req, { params: FoodRefParams });
@@ -276,6 +288,14 @@ export function registerNutritionOpenApi(registry: ApiRegistry): void {
     summary: 'Food nutrition page (public, cacheable)',
     request: { params: FoodRefParams },
     responses: { 200: ok('Food', FoodDetailSchema), 404: notFound },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/v1/public/recipes',
+    tags: foods,
+    summary: 'List or search recipes (public, cacheable; paginate with cursor)',
+    request: { query: RecipeListQuery },
+    responses: { 200: ok('Recipes', FoodSearchResponse), 400: invalid },
   });
   registry.registerPath({
     method: 'get',

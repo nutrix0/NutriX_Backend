@@ -1,6 +1,6 @@
 import { Schema, model, type InferSchemaType, type Model, type Types } from 'mongoose';
 
-export const CODE_PURPOSES = ['verify_email', 'reset_password'] as const;
+export const CODE_PURPOSES = ['verify_email', 'reset_password', 'delete_account'] as const;
 export type CodePurpose = (typeof CODE_PURPOSES)[number];
 
 /** Short-lived one-time codes sent by email. Only a keyed hash of the code is stored. */

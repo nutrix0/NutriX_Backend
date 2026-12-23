@@ -13,7 +13,28 @@ export type EmailMessage =
       locale: Locale;
       data: { code: string; ttlMinutes: number };
     }
-  | { template: 'password_changed'; to: string; locale: Locale; data: { at: string } };
+  | { template: 'password_changed'; to: string; locale: Locale; data: { at: string } }
+  | {
+      template: 'delete_account_code';
+      to: string;
+      locale: Locale;
+      data: { code: string; ttlMinutes: number };
+    }
+  | {
+      template: 'deletion_link';
+      to: string;
+      locale: Locale;
+      data: { url: string; ttlHours: number };
+    }
+  | {
+      template: 'deletion_scheduled';
+      to: string;
+      locale: Locale;
+      /** scheduledFor: ISO instant; manageUrl: where to cancel on the web. */
+      data: { scheduledFor: string; manageUrl: string };
+    }
+  | { template: 'deletion_cancelled'; to: string; locale: Locale; data: { at: string } }
+  | { template: 'account_erased'; to: string; locale: Locale; data: { at: string } };
 
 export interface RenderedEmail {
   subject: string;
@@ -30,16 +51,17 @@ const HTML_ESCAPES: Record<string, string> = {
 };
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
 
-type Block = string | { code: string };
+type Block = string | { code: string } | { link: string; label: string };
+
+function block(b: Block): string {
+  if (typeof b === 'string') return `<p style="margin:0 0 12px">${escapeHtml(b)}</p>`;
+  if ('code' in b)
+    return `<p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:16px 0">${escapeHtml(b.code)}</p>`;
+  return `<p style="margin:16px 0"><a href="${escapeHtml(b.link)}" style="background:#1f4d3a;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">${escapeHtml(b.label)}</a></p><p style="margin:0 0 12px;font-size:12px;color:#666;word-break:break-all">${escapeHtml(b.link)}</p>`;
+}
 
 function layout(blocks: Block[]): string {
-  const body = blocks
-    .map((b) =>
-      typeof b === 'string'
-        ? `<p style="margin:0 0 12px">${escapeHtml(b)}</p>`
-        : `<p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:16px 0">${escapeHtml(b.code)}</p>`,
-    )
-    .join('');
+  const body = blocks.map(block).join('');
   return `<!doctype html><html><body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;max-width:520px;margin:24px auto;padding:0 16px">${body}<p style="color:#666;font-size:12px;margin-top:24px">NutriX</p></body></html>`;
 }
 
@@ -49,6 +71,23 @@ function codeEmail(subject: string, intro: string, code: string, outro: string[]
     text: [intro, '', code, '', ...outro, '', 'NutriX'].join('\n'),
     html: layout([intro, { code }, ...outro]),
   };
+}
+
+function plain(subject: string, lines: Block[]): RenderedEmail {
+  const text = lines.map((b) =>
+    typeof b === 'string' ? b : 'code' in b ? b.code : `${b.label}: ${b.link}`,
+  );
+  return { subject, text: [...text, '', 'NutriX'].join('\n'), html: layout(lines) };
+}
+
+/** A date like "22 January 2027" in the reader's language, in India time. */
+function longDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(iso));
 }
 
 /** Plain, accessible transactional emails in English and Hindi. */
@@ -105,5 +144,82 @@ export function renderEmail(message: EmailMessage): RenderedEmail {
         html: layout(lines),
       };
     }
+    case 'delete_account_code': {
+      const { code, ttlMinutes } = message.data;
+      return hi
+        ? codeEmail(
+            'NutriX खाता हटाने का कोड',
+            'अपना NutriX खाता हटाने की पुष्टि के लिए यह कोड दर्ज करें:',
+            code,
+            [
+              `यह कोड ${ttlMinutes} मिनट तक मान्य है।`,
+              'अगर आपने यह अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें। आपका खाता नहीं हटेगा।',
+            ],
+          )
+        : codeEmail(
+            'Your NutriX account deletion code',
+            'Enter this code to confirm deleting your NutriX account:',
+            code,
+            [
+              `It's valid for ${ttlMinutes} minutes.`,
+              "If you didn't ask for this, ignore this email. Your account won't be deleted.",
+            ],
+          );
+    }
+    case 'deletion_link': {
+      const { url, ttlHours } = message.data;
+      return hi
+        ? plain('अपना NutriX खाता हटाने की पुष्टि करें', [
+            'किसी ने इस ईमेल पते वाले NutriX खाते को हटाने का अनुरोध किया है।',
+            'अगर यह आप थे, तो पुष्टि के लिए नीचे दिए बटन पर टैप करें। खाता 30 दिन बाद स्थायी रूप से हटा दिया जाएगा, और तब तक आप इसे रद्द कर सकते हैं।',
+            { link: url, label: 'खाता हटाने की पुष्टि करें' },
+            `यह लिंक ${ttlHours} घंटे तक और केवल एक बार काम करेगा।`,
+            'अगर आपने यह अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें। कुछ नहीं बदलेगा।',
+          ])
+        : plain('Confirm deleting your NutriX account', [
+            'Someone asked to delete the NutriX account that uses this email address.',
+            'If it was you, confirm with the button below. The account is permanently deleted after 30 days, and you can cancel until then.',
+            { link: url, label: 'Confirm account deletion' },
+            `The link works once, for ${ttlHours} hours.`,
+            "If you didn't ask for this, ignore this email. Nothing will change.",
+          ]);
+    }
+    case 'deletion_scheduled': {
+      const date = longDate(message.data.scheduledFor, message.locale);
+      const url = message.data.manageUrl;
+      return hi
+        ? plain('आपका NutriX खाता हटाया जाएगा', [
+            `आपका NutriX खाता और उसका सारा डेटा ${date} को स्थायी रूप से हटा दिया जाएगा। आपको सभी डिवाइस से साइन आउट कर दिया गया है।`,
+            'मन बदल गया? उस तारीख से पहले कभी भी ऐप या वेबसाइट में साइन इन करें और सेटिंग्स → गोपनीयता में "हटाना रद्द करें" चुनें।',
+            { link: url, label: 'गोपनीयता सेटिंग्स खोलें' },
+            'अगर यह अनुरोध आपने नहीं किया, तो तुरंत साइन इन करके इसे रद्द करें और अपना पासवर्ड बदलें।',
+          ])
+        : plain('Your NutriX account will be deleted', [
+            `Your NutriX account and all its data will be permanently deleted on ${date}. You've been signed out on every device.`,
+            'Changed your mind? Sign in to the app or website any time before then and choose "Cancel deletion" in Settings → Privacy.',
+            { link: url, label: 'Open privacy settings' },
+            "If you didn't ask for this, sign in now to cancel it and change your password.",
+          ]);
+    }
+    case 'deletion_cancelled':
+      return hi
+        ? plain('आपका NutriX खाता नहीं हटाया जाएगा', [
+            'आपके NutriX खाते को हटाने का अनुरोध रद्द कर दिया गया है। आपका खाता और डेटा पहले जैसे बने रहेंगे।',
+            'अगर यह आपने नहीं किया, तो अपना पासवर्ड बदलें और सहायता से संपर्क करें।',
+          ])
+        : plain('Your NutriX account will not be deleted', [
+            'The request to delete your NutriX account was cancelled. Your account and data stay as they were.',
+            "If this wasn't you, change your password and contact support.",
+          ]);
+    case 'account_erased':
+      return hi
+        ? plain('आपका NutriX खाता हटा दिया गया है', [
+            'जैसा आपने अनुरोध किया था, आपका NutriX खाता और उससे जुड़ा सारा डेटा स्थायी रूप से हटा दिया गया है।',
+            'यह आखिरी ईमेल है जो हम इस पते पर भेजेंगे। NutriX इस्तेमाल करने के लिए धन्यवाद।',
+          ])
+        : plain('Your NutriX account has been deleted', [
+            'As you asked, your NutriX account and all the data linked to it have been permanently deleted.',
+            "This is the last email we'll send to this address. Thank you for using NutriX.",
+          ]);
   }
 }
