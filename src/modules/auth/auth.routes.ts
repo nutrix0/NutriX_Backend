@@ -219,7 +219,7 @@ export function registerAuthOpenApi(registry: ApiRegistry): void {
     responses: {
       200: { description: 'Signed in', ...jsonContent(AuthResponse) },
       401: problemResponse('INVALID_CREDENTIALS'),
-      403: problemResponse('Account suspended (FORBIDDEN)'),
+      403: problemResponse('Account suspended (ACCOUNT_SUSPENDED)'),
       ...common,
     },
   });
@@ -235,7 +235,7 @@ export function registerAuthOpenApi(registry: ApiRegistry): void {
       200: { description: 'Signed in to an existing account', ...jsonContent(AuthResponse) },
       201: { description: 'Account created', ...jsonContent(AuthResponse) },
       401: problemResponse('Invalid Google token (INVALID_TOKEN)'),
-      403: problemResponse('AGE_RESTRICTED or suspended'),
+      403: problemResponse('AGE_RESTRICTED or ACCOUNT_SUSPENDED'),
       404: problemResponse('Google Sign-In not configured (FEATURE_DISABLED)'),
       ...common,
     },

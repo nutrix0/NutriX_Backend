@@ -34,7 +34,7 @@ const FeedbackBody = z
     message: z.string().trim().max(2_000).optional(),
     screen: z
       .string()
-      .regex(/^[a-z0-9_./-]{1,60}$/i)
+      .regex(/^[A-Za-z0-9_./-]{1,60}$/)
       .optional(),
     appVersion: z
       .string()

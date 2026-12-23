@@ -177,6 +177,7 @@
               "INVALID_LINK",
               "FORBIDDEN",
               "AGE_RESTRICTED",
+              "ACCOUNT_SUSPENDED",
               "CONSENT_REQUIRED",
               "EMAIL_ALREADY_REGISTERED",
               "NOTICE_VERSION_MISMATCH",
@@ -19141,7 +19142,7 @@
           },
           "screen": {
             "type": "string",
-            "pattern": "^[a-z0-9_./-]{1,60}$/i"
+            "pattern": "^[A-Za-z0-9_./-]{1,60}$"
           },
           "appVersion": {
             "type": "string",
@@ -19385,7 +19386,7 @@
             }
           },
           "403": {
-            "description": "Account suspended (FORBIDDEN)",
+            "description": "Account suspended (ACCOUNT_SUSPENDED)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19466,7 +19467,7 @@
             }
           },
           "403": {
-            "description": "AGE_RESTRICTED or suspended",
+            "description": "AGE_RESTRICTED or ACCOUNT_SUSPENDED",
             "content": {
               "application/problem+json": {
                 "schema": {

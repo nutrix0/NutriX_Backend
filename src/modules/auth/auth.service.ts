@@ -136,7 +136,7 @@ export class AuthService {
 
   private assertActive(user: UserWithId) {
     if (user.status === 'suspended') {
-      throw new AppError(403, ErrorCode.FORBIDDEN, {
+      throw new AppError(403, ErrorCode.ACCOUNT_SUSPENDED, {
         detail: 'This account is suspended. Contact support.',
       });
     }

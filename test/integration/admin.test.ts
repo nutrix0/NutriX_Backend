@@ -629,6 +629,12 @@ describe('users', () => {
       .post('/v1/auth/login')
       .send({ email: user.email, password: PASSWORD });
     expect(login.status).toBe(403);
+    expect(login.body.code).toBe('ACCOUNT_SUSPENDED');
+    // A wrong password still gets the generic answer: suspension isn't revealed without it.
+    const wrong = await request(app)
+      .post('/v1/auth/login')
+      .send({ email: user.email, password: 'not-the-password-123' });
+    expect(wrong.status).toBe(401);
     await request(app)
       .post(`/v1/admin/users/${user.userId}/unsuspend`)
       .set(admin.auth)
