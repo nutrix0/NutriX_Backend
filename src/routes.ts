@@ -12,6 +12,7 @@ import { consentRouter, registerConsentOpenApi } from './modules/consents/consen
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
 import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
 import { profileRouter, registerProfileOpenApi } from './modules/profile/profile.routes.js';
+import { registerTargetsOpenApi, targetsRouter } from './modules/targets/targets.routes.js';
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
 import type { SystemConfigService } from './modules/system/system-config.service.js';
 import { meRouter, registerMeOpenApi } from './modules/users/me.routes.js';
@@ -34,6 +35,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerConsentOpenApi(registry);
   registerProfileOpenApi(registry);
   registerHealthOpenApi(registry);
+  registerTargetsOpenApi(registry);
   return registry;
 }
 
@@ -67,6 +69,9 @@ export function buildV1Router(deps: V1Dependencies): Router {
     );
     router.use(profileRouter({ profiles: s.profiles, requireAuth: s.requireAuth }));
     router.use(healthProfileRouter({ health: s.health, requireAuth: s.requireAuth }));
+    router.use(
+      targetsRouter({ targets: s.targets, requireAuth: s.requireAuth, limiter: deps.limiter }),
+    );
   }
 
   if (deps.openApi.enabled) {

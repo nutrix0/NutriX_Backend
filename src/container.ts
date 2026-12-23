@@ -25,6 +25,8 @@ import { LegalDocuments } from './modules/legal/legal-documents.js';
 import { Profile } from './modules/profile/profile.model.js';
 import { ProfileService } from './modules/profile/profile.service.js';
 import { FieldCipher } from './modules/security/field-cipher.js';
+import { TargetsRecord } from './modules/targets/targets.model.js';
+import { TARGET_INPUT_STEPS, TargetsService } from './modules/targets/targets.service.js';
 import { UserKey } from './modules/security/user-key.model.js';
 import { User } from './modules/users/user.model.js';
 
@@ -61,6 +63,7 @@ export interface Services {
   consents: ConsentService;
   profiles: ProfileService;
   health: HealthProfileService;
+  targets: TargetsService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -96,7 +99,30 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     new LocalKeyWrapper(env.DATA_ENCRYPTION_MASTER_KEY, env.DATA_ENCRYPTION_KEY_ID),
   );
   const health = new HealthProfileService(HealthProfile, cipher, consents);
-  consents.onWithdraw('health_data_processing', (userId) => health.deleteForUser(userId));
+  const targets = new TargetsService({ model: TargetsRecord, profiles, users: User, health });
+
+  // Targets follow the inputs they're computed from.
+  profiles.onChange(async (userId, change) => {
+    if (change.completedNow) {
+      await targets.refresh(userId, 'onboarding');
+    } else if (
+      change.onboardingCompleted &&
+      change.steps.some((s) => TARGET_INPUT_STEPS.includes(s))
+    ) {
+      await targets.refresh(
+        userId,
+        change.steps.includes('goal') ? 'goal_change' : 'profile_update',
+      );
+    }
+  });
+  health.onChange(async (userId) => {
+    await targets.refresh(userId, 'health_update');
+  });
+  // Withdrawing health consent erases health answers and every target computed from them.
+  consents.onWithdraw('health_data_processing', async (userId) => {
+    await health.deleteForUser(userId);
+    await targets.purgeHealthInfluenced(userId);
+  });
 
   const auth = new AuthService({
     users: User,
@@ -124,6 +150,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     consents,
     profiles,
     health,
+    targets,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

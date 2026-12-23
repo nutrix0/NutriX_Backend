@@ -3,9 +3,24 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 2 (auth, consent and onboarding) complete.** Phase 1 (foundation) is below it.
+> **Status: Phase 3 (fitness calculations, safety screening, targets) complete.** Phases 1 and 2 are below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 3
+
+| Area             | What exists                                                                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fitness engine   | Pure, deterministic `src/engine/`: Mifflin-St Jeor BMR, TDEE with an error band, calorie targets with every safety bound, protein/fat/carbs/fibre, water, training volume and intensity caps |
+| Indicators       | BMI and waist risk with Asian/Indian cut-offs, healthy weight range, time-to-goal estimate                                                                                                   |
+| Safety screening | 33-rule table (PAR-Q+ answers, conditions, medications, pregnancy, injuries) → risk level, constraint tags, doctor-clearance, referrals (incl. Tele-MANAS); the assessment is encrypted      |
+| Targets API      | `GET /v1/targets/current`, `/history` (paged) and `POST /v1/targets/preview` (what-if); recomputed automatically on profile, goal and health changes; localized notes (en/hi)                |
+| Profile rules    | Weight loss blocked when underweight; target weight below BMI 18.5 refused; optional waist measurement                                                                                       |
+| Trend maths      | Time-aware EMA and weight-loss rate with a 95% confidence interval, ready for progress tracking (Phase 7)                                                                                    |
+| Review           | [docs/safety-rules.md](docs/safety-rules.md) is generated from the code for physician and dietitian sign-off; a test fails if it's stale                                                     |
+| Quality          | 197 tests (95% line coverage, 100% on the engine), including property-based tests that no input produces a target below the floor or an unsafe rate                                          |
+
+How it works and how clients should use it: [docs/fitness-engine.md](docs/fitness-engine.md).
 
 ## What's in Phase 2
 
@@ -69,8 +84,14 @@ curl localhost:4000/v1/config/app
 5. The verification code arrives in Mailpit: send it to `POST /v1/auth/email/verify/confirm`.
 6. Walk through `PATCH /v1/onboarding/steps/{step}` (the request examples are valid), then
    `POST /v1/onboarding/complete`, and check `GET /v1/me`.
-7. Health data: grant consent with `PUT /v1/privacy/consents/health_data_processing`, then
-   `PUT /v1/health-profile`. Withdraw the consent and the health profile is deleted.
+7. Targets: once onboarding is complete, `GET /v1/targets/current` shows calories, macros, water
+   and training targets with explanations. Try `POST /v1/targets/preview` with
+   `{ "body": { "currentWeightKg": 64 } }` to see what would change, then `GET /v1/targets/history`.
+8. Health data: grant consent with `PUT /v1/privacy/consents/health_data_processing`, then
+   `PUT /v1/health-profile`. The response includes the safety assessment, and
+   `GET /v1/targets/current` adapts (for example, add `"chest_pain": true` and intensity drops to
+   low until `"doctorClearance": true`). Withdraw the consent and the health profile, plus every
+   target computed from it, is deleted.
 
 Access tokens last 15 minutes; use `POST /v1/auth/refresh` with the refresh token for new ones.
 
@@ -95,6 +116,7 @@ The compose stack uses its own local MongoDB; from `.env` it only reads the gene
 | `npm run migrate:up` · `migrate:down` · `migrate:status` · `migrate:create <name>` | Database migrations                                          |
 | `npm run openapi`                                                                  | Regenerate `docs/openapi.json` (CI fails if it's stale)      |
 | `npm run keys:generate`                                                            | Append missing dev keys to `.env` (never replaces existing)  |
+| `npm run docs:safety`                                                              | Regenerate `docs/safety-rules.md` from the engine            |
 
 To also run the Redis and SMTP integration tests locally:
 
@@ -140,12 +162,14 @@ src/
     lifecycle/         graceful shutdown
   container.ts         composition root: builds services from config + adapters
   core/crypto/         AES-256-GCM envelope encryption, HKDF/HMAC helpers
+  engine/              pure fitness engine: energy, body indicators, targets, safety rules, trends
   modules/
     auth/              tokens, sessions, passwords, codes, Google, guards, routes
     users/             user model, roles/permissions, /v1/me
     consents/ legal/   consent ledger, legal documents
     profile/           onboarding steps and fitness profile
-    health/            questionnaire, encrypted health profile
+    health/            questionnaire, encrypted health profile and safety assessment
+    targets/           targets history, current/preview API, localized notes
     security/          per-user data keys (crypto-shredding)
     email/             templates (en/hi), queue outbox, SMTP sender
     system/            health probes, app config, worker heartbeat
@@ -160,6 +184,8 @@ How a module is structured, and the rules between modules, are in [docs/architec
 ## Documentation
 
 - [docs/auth.md](docs/auth.md): accounts, sessions, consent, onboarding and health data, with client integration notes
+- [docs/fitness-engine.md](docs/fitness-engine.md): calculations, safety screening and the targets API
+- [docs/safety-rules.md](docs/safety-rules.md): generated rule table and limits, for clinical review
 - [docs/architecture.md](docs/architecture.md): request lifecycle, module pattern, process roles
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
 - [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist

@@ -46,6 +46,7 @@ Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections a
 - [ ] `JWT_PRIVATE_KEY` and `DATA_ENCRYPTION_MASTER_KEY` generated per environment, stored in the secret manager, never shared between environments. The master key is backed up: losing it makes encrypted health data unrecoverable.
 - [ ] `SMTP_URL` points to the chosen transactional email provider, with SPF, DKIM and DMARC set up for the `EMAIL_FROM` domain.
 - [ ] `GOOGLE_OAUTH_CLIENT_IDS` holds the production Android and web OAuth client IDs (Google Cloud console, free).
+- [ ] [Safety rules and limits](safety-rules.md) signed off by a physician and a registered dietitian (movement tags by a physiotherapist or trainer).
 - [ ] Legal documents reviewed by counsel, `-draft` removed from their versions in `src/modules/legal/legal-documents.ts`, and a Grievance Officer named in the privacy notice.
 
 Infrastructure provisioning, monitoring and backups are covered in Phase 11 of the roadmap.

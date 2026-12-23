@@ -152,8 +152,9 @@ in Phase 10.
   - The database's validator rejects any health document that has a plaintext `answers` field.
 - **Deletion:** deleting a user's key (crypto-shredding, Phase 8) makes their health data
   unreadable everywhere, backups included.
-- **Risk level:** `riskLevel` stays `unassessed` until the Phase 3 safety engine evaluates the
-  answers.
+- **Safety assessment (Phase 3):** saving answers runs the safety rules. The assessment
+  (constraint tags, matched rules, referrals) is encrypted like the answers; only `riskLevel` and
+  `requiresClearance` are in the clear. Details: [fitness-engine.md](fitness-engine.md).
 
 ## Email
 

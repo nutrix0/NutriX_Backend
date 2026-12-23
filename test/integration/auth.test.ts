@@ -67,6 +67,7 @@ beforeAll(async () => {
   db = mongoose.connection.db!;
   await (await loadMigration('20261222000000-system-config-baseline.js')).up(db);
   await (await loadMigration('20261223000000-auth-onboarding.js')).up(db);
+  await (await loadMigration('20261223100000-fitness-targets.js')).up(db);
   google = await fakeGoogle();
 });
 
@@ -623,7 +624,7 @@ describe('health profile', () => {
       .send(answers);
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({
-      riskLevel: 'unassessed',
+      riskLevel: 'moderate',
       answers: { conditions: ['pcos', 'thyroid_hypo'] },
     });
 
@@ -777,6 +778,8 @@ describe('API documentation', () => {
         '/v1/me',
         '/v1/onboarding',
         '/v1/health-profile',
+        '/v1/targets/current',
+        '/v1/targets/preview',
       ]),
     );
     expect(doc.body.components.securitySchemes.bearerAuth).toMatchObject({ scheme: 'bearer' });

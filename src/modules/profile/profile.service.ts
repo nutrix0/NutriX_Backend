@@ -22,6 +22,20 @@ export interface OnboardingState {
   answers: ProfileSections;
 }
 
+export interface ProfileChange {
+  /** Steps saved by this change (empty when onboarding was just completed). */
+  steps: StepId[];
+  /** True once onboarding is complete, including the call that completes it. */
+  onboardingCompleted: boolean;
+  completedNow: boolean;
+}
+type ChangeListener = (userId: string, change: ProfileChange) => Promise<void>;
+
+export interface ProfileContext {
+  sections: ProfileSections;
+  onboardingCompleted: boolean;
+}
+
 function sectionsOf(doc: ProfileDoc): ProfileSections {
   const sections: Record<string, unknown> = {};
   for (const id of STEP_IDS) if (doc[id] !== undefined && doc[id] !== null) sections[id] = doc[id];
@@ -29,7 +43,23 @@ function sectionsOf(doc: ProfileDoc): ProfileSections {
 }
 
 export class ProfileService {
+  private readonly listeners: ChangeListener[] = [];
+
   constructor(private readonly model: ProfileModel) {}
+
+  /** Called after any saved change (e.g. to recompute targets). */
+  onChange(listener: ChangeListener): void {
+    this.listeners.push(listener);
+  }
+
+  private async emit(userId: string, change: ProfileChange) {
+    for (const listener of this.listeners) await listener(userId, change);
+  }
+
+  async context(userId: string): Promise<ProfileContext> {
+    const doc = await this.load(userId);
+    return { sections: sectionsOf(doc), onboardingCompleted: Boolean(doc.onboarding.completedAt) };
+  }
 
   async createEmpty(userId: string, session?: ClientSession) {
     await this.model.create(
@@ -45,7 +75,7 @@ export class ProfileService {
   }
 
   /** Validates sections and cross-step rules against the merged result. Throws VALIDATION_FAILED. */
-  private validate(
+  validate(
     existing: ProfileSections,
     updates: Partial<Record<StepId, unknown>>,
     location: (step: StepId) => string = (step) => `body.${step}`,
@@ -85,6 +115,11 @@ export class ProfileService {
       )
       .lean<ProfileDoc>();
     if (!updated) throw errors.notFound('Profile not found.');
+    await this.emit(userId, {
+      steps: [step],
+      onboardingCompleted: Boolean(updated.onboarding.completedAt),
+      completedNow: false,
+    });
     return this.toState(updated, locale);
   }
 
@@ -108,6 +143,7 @@ export class ProfileService {
       )
       .lean<ProfileDoc>();
     if (!updated) throw errors.notFound('Profile not found.');
+    await this.emit(userId, { steps: [], onboardingCompleted: true, completedNow: true });
     return this.toState(updated, locale);
   }
 
@@ -130,6 +166,11 @@ export class ProfileService {
         { _id: doc._id },
         { $set: parsed, $addToSet: { 'onboarding.completedSteps': { $each: ids } } },
       );
+      await this.emit(userId, {
+        steps: ids as StepId[],
+        onboardingCompleted: Boolean(doc.onboarding.completedAt),
+        completedNow: false,
+      });
     }
     return this.getProfile(userId);
   }

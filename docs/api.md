@@ -97,7 +97,10 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | POST         | `/v1/onboarding/complete`                      | bearer           | Finish onboarding                                                                              |
 | GET / PATCH  | `/v1/profile`                                  | bearer           | Fitness profile sections                                                                       |
 | GET          | `/v1/health-profile/questionnaire`             | none             | Health questions (localized)                                                                   |
-| GET / PUT    | `/v1/health-profile`                           | bearer + consent | Encrypted health answers                                                                       |
+| GET / PUT    | `/v1/health-profile`                           | bearer + consent | Encrypted health answers and safety assessment                                                 |
+| GET          | `/v1/targets/current`                          | bearer           | Current targets (recomputed if stale) + safety summary                                         |
+| GET          | `/v1/targets/history`                          | bearer           | Past targets, newest first (`limit`, `cursor`)                                                 |
+| POST         | `/v1/targets/preview`                          | bearer           | What-if targets for changed inputs; nothing saved (60/min)                                     |
 
 `/v1/config/app` values live in the `system_config` collection (keys `app.android.minVersion`, `app.android.latestVersion`, `app.maintenance`). They'll be editable from the admin dashboard in Phase 10. Until then, update them in MongoDB. Invalid values are ignored in favour of safe defaults.
 

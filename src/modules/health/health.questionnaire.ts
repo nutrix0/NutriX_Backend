@@ -1,7 +1,17 @@
 import { z } from 'zod';
 import type { LocalizedText } from '../../core/http/locale.js';
+import {
+  CONDITIONS,
+  INJURY_AREAS,
+  MEDICATION_CATEGORIES,
+  PREGNANCY_STATUS,
+  type ReadinessId,
+} from '../../engine/vocab.js';
 
-export const QUESTIONNAIRE_VERSION = 1;
+export { CONDITIONS, INJURY_AREAS, MEDICATION_CATEGORIES, PREGNANCY_STATUS };
+
+/** v2 added the optional doctor-clearance attestation. v1 answers remain valid. */
+export const QUESTIONNAIRE_VERSION = 2;
 
 /**
  * Pre-exercise readiness questions, adapted from the PAR-Q+ general health section.
@@ -58,63 +68,12 @@ export const READINESS_QUESTIONS = [
       hi: 'क्या किसी डॉक्टर ने कहा है कि आपको केवल चिकित्सकीय निगरानी में ही व्यायाम करना चाहिए?',
     },
   },
-] as const satisfies readonly { id: string; text: LocalizedText }[];
+] as const satisfies readonly { id: ReadinessId; text: LocalizedText }[];
 
-export const CONDITIONS = [
-  'type1_diabetes',
-  'type2_diabetes',
-  'prediabetes',
-  'hypertension',
-  'heart_disease',
-  'thyroid_hypo',
-  'thyroid_hyper',
-  'pcos',
-  'asthma',
-  'kidney_disease',
-  'liver_disease',
-  'high_cholesterol',
-  'anemia',
-  'arthritis',
-  'osteoporosis',
-  'epilepsy',
-  'eating_disorder_history',
-  'depression_anxiety',
-  'cancer_current_or_recent',
-  'other',
-] as const;
-
-export const MEDICATION_CATEGORIES = [
-  'insulin',
-  'oral_diabetes',
-  'blood_pressure',
-  'blood_thinner',
-  'thyroid',
-  'statin',
-  'steroid',
-  'antidepressant',
-  'other',
-] as const;
-
-export const INJURY_AREAS = [
-  'lower_back',
-  'upper_back',
-  'neck',
-  'shoulder',
-  'elbow',
-  'wrist',
-  'hip',
-  'knee',
-  'ankle',
-  'other',
-] as const;
-
-export const PREGNANCY_STATUS = [
-  'not_applicable',
-  'pregnant',
-  'postpartum_under_6m',
-  'trying',
-  'none',
-] as const;
+export const CLEARANCE_QUESTION: LocalizedText = {
+  en: 'A doctor has reviewed my health and cleared me to exercise.',
+  hi: 'एक डॉक्टर ने मेरी सेहत की जाँच करके मुझे व्यायाम की अनुमति दी है।',
+};
 
 const readinessShape = Object.fromEntries(READINESS_QUESTIONS.map((q) => [q.id, z.boolean()])) as {
   [K in (typeof READINESS_QUESTIONS)[number]['id']]: z.ZodBoolean;
@@ -144,6 +103,8 @@ export const HealthAnswers = z
       .max(10)
       .default([]),
     pregnancy: z.enum(PREGNANCY_STATUS).default('not_applicable'),
+    /** Attestation that a doctor cleared the user; relaxes clearance-only limits. */
+    doctorClearance: z.boolean().optional(),
     /** Free text the user wants considered; never sent to analytics. */
     otherNotes: z.string().trim().max(500).optional(),
   })
@@ -183,6 +144,7 @@ export function questionnaireFor(locale: 'en' | 'hi') {
     medications: MEDICATION_CATEGORIES.map(option),
     injuryAreas: INJURY_AREAS.map(option),
     pregnancy: PREGNANCY_STATUS.map(option),
+    doctorClearance: { text: locale === 'hi' ? CLEARANCE_QUESTION.hi : CLEARANCE_QUESTION.en },
   };
 }
 
@@ -194,5 +156,6 @@ export const QuestionnaireResponse = z
     medications: z.array(z.object({ id: z.string() })),
     injuryAreas: z.array(z.object({ id: z.string() })),
     pregnancy: z.array(z.object({ id: z.string() })),
+    doctorClearance: z.object({ text: z.string() }),
   })
   .meta({ id: 'HealthQuestionnaire' });

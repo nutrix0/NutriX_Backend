@@ -3,3 +3,5 @@ coverage
 node_modules
 package-lock.json
 docs/openapi.json
+# Generated from code by npm run docs:safety
+docs/safety-rules.md

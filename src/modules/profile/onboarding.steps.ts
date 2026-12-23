@@ -1,18 +1,15 @@
 import { z } from 'zod';
 import type { LocalizedText } from '../../core/http/locale.js';
+import { bmi, BMI_CUTOFFS, weightForBmi } from '../../engine/body.js';
+import {
+  ACTIVITY_LEVELS,
+  EXPERIENCE_LEVELS,
+  GOALS,
+  LOSS_GOALS,
+  SEXES,
+} from '../../engine/vocab.js';
 
-export const GOALS = [
-  'weight_loss',
-  'fat_loss',
-  'muscle_gain',
-  'weight_gain',
-  'strength',
-  'general_fitness',
-  'endurance',
-  'mobility',
-] as const;
-export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
-export const ACTIVITY_LEVELS = ['sedentary', 'light', 'moderate', 'active', 'very_active'] as const;
+export { ACTIVITY_LEVELS, EXPERIENCE_LEVELS, GOALS } from '../../engine/vocab.js';
 export const DAILY_ACTIVITY = ['desk', 'standing', 'manual_labour', 'mixed'] as const;
 export const WORKOUT_LOCATIONS = ['gym', 'home', 'both'] as const;
 export const SESSION_MINUTES = [15, 20, 30, 45, 60, 75, 90] as const;
@@ -122,7 +119,7 @@ export const BasicsStep = z
   .object({
     displayName: z.string().trim().min(1).max(50),
     /** Biological sex for calorie equations; separate from gender identity. */
-    sexForCalc: z.enum(['male', 'female', 'unspecified']),
+    sexForCalc: z.enum(SEXES),
     gender: z.string().trim().max(30).optional(),
   })
   .strict()
@@ -135,11 +132,13 @@ export const BodyStep = z
   .object({
     heightCm: z.number().min(120).max(230),
     currentWeightKg: z.number().min(30).max(300),
+    /** Optional; measured at the navel. Used only for the waist-risk indicator. */
+    waistCm: z.number().min(40).max(200).optional(),
   })
   .strict()
   .meta({
     id: 'OnboardingBody',
-    example: { heightCm: 162, currentWeightKg: 68 },
+    example: { heightCm: 162, currentWeightKg: 68, waistCm: 84 },
   });
 
 export const GoalStep = z
@@ -327,10 +326,11 @@ export type ProfileSections = {
 export function crossStepIssues(sections: ProfileSections): { path: string; message: string }[] {
   const issues: { path: string; message: string }[] = [];
   const current = sections.body?.currentWeightKg;
+  const height = sections.body?.heightCm;
   const target = sections.goal?.targetWeightKg;
   const goal = sections.goal?.goal;
   if (current !== undefined && target !== undefined && goal) {
-    if ((goal === 'weight_loss' || goal === 'fat_loss') && target >= current) {
+    if (LOSS_GOALS.includes(goal) && target >= current) {
       issues.push({
         path: 'goal.targetWeightKg',
         message: 'must be below your current weight for this goal',
@@ -340,6 +340,27 @@ export function crossStepIssues(sections: ProfileSections): { path: string; mess
       issues.push({
         path: 'goal.targetWeightKg',
         message: 'must be above your current weight for this goal',
+      });
+    }
+  }
+  // Safety rules (docs/plan/06 §1.2): no weight loss when underweight, no underweight target.
+  if (height !== undefined && goal) {
+    if (
+      current !== undefined &&
+      LOSS_GOALS.includes(goal) &&
+      bmi(current, height) < BMI_CUTOFFS.underweight
+    ) {
+      issues.push({
+        path: 'goal.goal',
+        message:
+          'is not available because your BMI is below 18.5; choose general fitness, strength or weight gain',
+      });
+    }
+    if (target !== undefined && bmi(target, height) < BMI_CUTOFFS.underweight) {
+      const minimum = Math.ceil(weightForBmi(BMI_CUTOFFS.underweight, height));
+      issues.push({
+        path: 'goal.targetWeightKg',
+        message: `is below a healthy weight for your height; the minimum is ${minimum} kg`,
       });
     }
   }

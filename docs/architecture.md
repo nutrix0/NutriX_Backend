@@ -52,6 +52,12 @@ Rules:
 - Indexes are declared on the model **and** created by a migration with the same name. `autoIndex` is off in production.
 - New routes register their OpenAPI path in the module's `register*OpenApi` function, which is called from `buildApiRegistry()` in `src/routes.ts`.
 
+## Fitness engine
+
+`src/engine/` holds pure calculation and safety code: no database, HTTP, clock or randomness (ESLint rejects such imports and calls there). Modules pass data in and store what comes out. See [fitness-engine.md](fitness-engine.md) and [ADR 0005](adr/0005-deterministic-engine-and-targets.md).
+
+Modules react to each other's changes through small hooks wired in `src/container.ts`: `profiles.onChange` and `health.onChange` recompute targets, and the `health_data_processing` withdrawal hook deletes health data and health-influenced targets.
+
 ## Errors
 
 `AppError(status, code, { detail, errors, headers })` and the `errors.*` helpers in `src/core/http/errors.ts`. Codes are part of the public API contract (see [api.md](api.md)).
@@ -73,6 +79,7 @@ Currently scheduled: `system` / `heartbeat` every 30 s, which writes `${prefix}:
 | Layer    | Tooling                                                | Example                                                                             |
 | -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Unit     | Vitest                                                 | env parsing, problem mapping, readiness, validation, logger redaction               |
+| Property | fast-check                                             | engine safety limits over random profiles, safety rule invariants, EMA bounds       |
 | HTTP     | Supertest against `createApp()` with injected fakes    | error format, CORS, rate limit, config endpoint                                     |
 | Database | `mongodb-memory-server` (real `mongod`)                | migrations up/down, model + endpoint                                                |
 | Database | `MongoMemoryReplSet` (transactions)                    | full auth/consent/onboarding/health flows over HTTP, model ↔ migration index parity |

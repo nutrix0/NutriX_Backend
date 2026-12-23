@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn } from '../../src/modules/auth/auth.service.js';
+import { ageOn } from '../../src/engine/age.js';
 import { PasswordHasher, PasswordSchema } from '../../src/modules/auth/password.js';
 import { renderEmail } from '../../src/modules/email/email.templates.js';
 import { crossStepIssues } from '../../src/modules/profile/onboarding.steps.js';

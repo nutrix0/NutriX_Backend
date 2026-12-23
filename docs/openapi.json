@@ -1059,6 +1059,11 @@
             "type": "number",
             "minimum": 30,
             "maximum": 300
+          },
+          "waistCm": {
+            "type": "number",
+            "minimum": 40,
+            "maximum": 200
           }
         },
         "required": [
@@ -1068,7 +1073,8 @@
         "additionalProperties": false,
         "example": {
           "heightCm": 162,
-          "currentWeightKg": 68
+          "currentWeightKg": 68,
+          "waistCm": 84
         }
       },
       "OnboardingGoal": {
@@ -1527,6 +1533,17 @@
                 "id"
               ]
             }
+          },
+          "doctorClearance": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
           }
         },
         "required": [
@@ -1535,7 +1552,8 @@
           "conditions",
           "medications",
           "injuryAreas",
-          "pregnancy"
+          "pregnancy",
+          "doctorClearance"
         ]
       },
       "HealthProfile": {
@@ -1553,19 +1571,22 @@
               "unassessed",
               "low",
               "moderate",
-              "high",
-              "blocked"
+              "high"
             ]
           },
           "answeredAt": {
             "type": "string"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/SafetyAssessment"
           }
         },
         "required": [
           "questionnaireVersion",
           "answers",
           "riskLevel",
-          "answeredAt"
+          "answeredAt",
+          "assessment"
         ]
       },
       "HealthAnswers": {
@@ -1705,6 +1726,9 @@
             ],
             "default": "not_applicable"
           },
+          "doctorClearance": {
+            "type": "boolean"
+          },
           "otherNotes": {
             "type": "string",
             "maxLength": 500
@@ -1737,6 +1761,1464 @@
             }
           ],
           "pregnancy": "none"
+        }
+      },
+      "SafetyAssessment": {
+        "type": "object",
+        "properties": {
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "unassessed",
+              "low",
+              "moderate",
+              "high"
+            ]
+          },
+          "requiresClearance": {
+            "type": "boolean"
+          },
+          "clearanceMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "constraintTags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "intensity_low_only",
+                "intensity_moderate_max",
+                "mild_deficit_only",
+                "no_deficit",
+                "hide_calorie_numbers",
+                "no_fasting",
+                "hypoglycaemia_caution",
+                "protein_rda_only",
+                "fluid_guidance_from_doctor",
+                "heart_rate_targets_unreliable",
+                "pregnancy_safe_only",
+                "no_ai_training_plan",
+                "no_valsalva_max",
+                "fall_risk_caution",
+                "asthma_caution",
+                "no_high_impact",
+                "no_jumping",
+                "no_deep_loaded_knee_flexion",
+                "no_heavy_spinal_loading",
+                "no_loaded_spinal_flexion",
+                "no_overhead",
+                "no_behind_neck",
+                "no_neck_loading",
+                "no_wrist_loading",
+                "no_elbow_loading",
+                "no_deep_loaded_hip_flexion",
+                "no_ankle_loading"
+              ]
+            }
+          },
+          "referrals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "doctor",
+                    "obstetrician",
+                    "mental_health"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          },
+          "assessorVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "riskLevel",
+          "requiresClearance",
+          "clearanceMessage",
+          "constraintTags",
+          "referrals",
+          "assessorVersion"
+        ]
+      },
+      "CurrentTargets": {
+        "type": "object",
+        "properties": {
+          "engineVersion": {
+            "type": "string"
+          },
+          "energy": {
+            "type": "object",
+            "properties": {
+              "bmr": {
+                "type": "number",
+                "description": "Mifflin-St Jeor resting energy, kcal/day"
+              },
+              "tdee": {
+                "type": "number",
+                "description": "Estimated maintenance, kcal/day"
+              },
+              "maintenanceRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Typical error band of the maintenance estimate"
+              },
+              "calories": {
+                "type": "number",
+                "description": "Daily calorie target"
+              },
+              "calorieRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Acceptable day-to-day intake; never below the floor"
+              },
+              "floor": {
+                "type": "number",
+                "description": "Safe minimum for this user"
+              },
+              "adjustment": {
+                "type": "number",
+                "description": "calories − tdee; negative is a deficit"
+              },
+              "weeklyWeightChangeKg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "bmr",
+              "tdee",
+              "maintenanceRange",
+              "calories",
+              "calorieRange",
+              "floor",
+              "adjustment",
+              "weeklyWeightChangeKg"
+            ]
+          },
+          "macros": {
+            "type": "object",
+            "properties": {
+              "proteinG": {
+                "type": "number"
+              },
+              "proteinGPerKg": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "split": {
+                "type": "object",
+                "properties": {
+                  "proteinPct": {
+                    "type": "number"
+                  },
+                  "carbsPct": {
+                    "type": "number"
+                  },
+                  "fatPct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "proteinPct",
+                  "carbsPct",
+                  "fatPct"
+                ]
+              }
+            },
+            "required": [
+              "proteinG",
+              "proteinGPerKg",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "split"
+            ]
+          },
+          "waterMl": {
+            "type": "number"
+          },
+          "training": {
+            "type": "object",
+            "properties": {
+              "sessionsPerWeek": {
+                "type": "number"
+              },
+              "sessionMinutes": {
+                "type": "number"
+              },
+              "hardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "rampInHardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "First week of a new programme"
+              },
+              "intensityCap": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "sessionsPerWeek",
+              "sessionMinutes",
+              "hardSetsPerMuscle",
+              "rampInHardSetsPerMuscle",
+              "intensityCap"
+            ]
+          },
+          "indicators": {
+            "type": "object",
+            "properties": {
+              "bmi": {
+                "type": "number"
+              },
+              "bmiCategory": {
+                "type": "string",
+                "enum": [
+                  "underweight",
+                  "normal",
+                  "overweight",
+                  "obese"
+                ]
+              },
+              "healthyWeightKg": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "waistCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "waistRisk": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "low",
+                  "increased",
+                  null
+                ]
+              },
+              "waistToHeightRatio": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "bmi",
+              "bmiCategory",
+              "healthyWeightKg",
+              "waistCm",
+              "waistRisk",
+              "waistToHeightRatio"
+            ],
+            "description": "Screening indicators with Asian/Indian cut-offs; not a diagnosis"
+          },
+          "goalEstimate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "weeks": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "targetWeightKg",
+              "weeks"
+            ]
+          },
+          "display": {
+            "type": "object",
+            "properties": {
+              "showCalorieNumbers": {
+                "type": "boolean",
+                "description": "False when screening says numbers should be hidden by default"
+              }
+            },
+            "required": [
+              "showCalorieNumbers"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "calorie_floor_applied",
+                    "maintenance_near_floor",
+                    "deficit_capped",
+                    "deficit_limited_mild",
+                    "deficit_removed_for_safety",
+                    "goal_unsafe_underweight",
+                    "recomposition",
+                    "protein_reference_weight",
+                    "protein_moderated_for_health",
+                    "carbs_below_minimum",
+                    "fluid_guidance_from_doctor",
+                    "sex_unspecified_wider_range",
+                    "consider_rest_days",
+                    "intensity_low_until_cleared",
+                    "intensity_capped_unassessed"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "profile_update",
+              "goal_change",
+              "health_update",
+              "recalculation"
+            ]
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TargetInputs"
+          },
+          "safety": {
+            "type": "object",
+            "properties": {
+              "riskLevel": {
+                "type": "string",
+                "enum": [
+                  "unassessed",
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              "requiresClearance": {
+                "type": "boolean"
+              },
+              "healthQuestionnaireAnswered": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "riskLevel",
+              "requiresClearance",
+              "healthQuestionnaireAnswered"
+            ]
+          }
+        },
+        "required": [
+          "engineVersion",
+          "energy",
+          "macros",
+          "waterMl",
+          "training",
+          "indicators",
+          "goalEstimate",
+          "display",
+          "notes",
+          "id",
+          "effectiveFrom",
+          "reason",
+          "inputs",
+          "safety"
+        ]
+      },
+      "TargetInputs": {
+        "type": "object",
+        "properties": {
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "unspecified"
+            ]
+          },
+          "ageYears": {
+            "type": "integer"
+          },
+          "heightCm": {
+            "type": "number"
+          },
+          "weightKg": {
+            "type": "number"
+          },
+          "targetWeightKg": {
+            "type": "number"
+          },
+          "waistCm": {
+            "type": "number"
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "weight_loss",
+              "fat_loss",
+              "muscle_gain",
+              "weight_gain",
+              "strength",
+              "general_fitness",
+              "endurance",
+              "mobility"
+            ]
+          },
+          "activityLevel": {
+            "type": "string",
+            "enum": [
+              "sedentary",
+              "light",
+              "moderate",
+              "active",
+              "very_active"
+            ]
+          },
+          "experience": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "sessionsPerWeek": {
+            "type": "integer"
+          },
+          "sessionMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sex",
+          "ageYears",
+          "heightCm",
+          "weightKg",
+          "goal",
+          "activityLevel",
+          "experience",
+          "sessionsPerWeek",
+          "sessionMinutes"
+        ]
+      },
+      "TargetsHistory": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Targets"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "Targets": {
+        "type": "object",
+        "properties": {
+          "engineVersion": {
+            "type": "string"
+          },
+          "energy": {
+            "type": "object",
+            "properties": {
+              "bmr": {
+                "type": "number",
+                "description": "Mifflin-St Jeor resting energy, kcal/day"
+              },
+              "tdee": {
+                "type": "number",
+                "description": "Estimated maintenance, kcal/day"
+              },
+              "maintenanceRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Typical error band of the maintenance estimate"
+              },
+              "calories": {
+                "type": "number",
+                "description": "Daily calorie target"
+              },
+              "calorieRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Acceptable day-to-day intake; never below the floor"
+              },
+              "floor": {
+                "type": "number",
+                "description": "Safe minimum for this user"
+              },
+              "adjustment": {
+                "type": "number",
+                "description": "calories − tdee; negative is a deficit"
+              },
+              "weeklyWeightChangeKg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "bmr",
+              "tdee",
+              "maintenanceRange",
+              "calories",
+              "calorieRange",
+              "floor",
+              "adjustment",
+              "weeklyWeightChangeKg"
+            ]
+          },
+          "macros": {
+            "type": "object",
+            "properties": {
+              "proteinG": {
+                "type": "number"
+              },
+              "proteinGPerKg": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "split": {
+                "type": "object",
+                "properties": {
+                  "proteinPct": {
+                    "type": "number"
+                  },
+                  "carbsPct": {
+                    "type": "number"
+                  },
+                  "fatPct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "proteinPct",
+                  "carbsPct",
+                  "fatPct"
+                ]
+              }
+            },
+            "required": [
+              "proteinG",
+              "proteinGPerKg",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "split"
+            ]
+          },
+          "waterMl": {
+            "type": "number"
+          },
+          "training": {
+            "type": "object",
+            "properties": {
+              "sessionsPerWeek": {
+                "type": "number"
+              },
+              "sessionMinutes": {
+                "type": "number"
+              },
+              "hardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "rampInHardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "First week of a new programme"
+              },
+              "intensityCap": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "sessionsPerWeek",
+              "sessionMinutes",
+              "hardSetsPerMuscle",
+              "rampInHardSetsPerMuscle",
+              "intensityCap"
+            ]
+          },
+          "indicators": {
+            "type": "object",
+            "properties": {
+              "bmi": {
+                "type": "number"
+              },
+              "bmiCategory": {
+                "type": "string",
+                "enum": [
+                  "underweight",
+                  "normal",
+                  "overweight",
+                  "obese"
+                ]
+              },
+              "healthyWeightKg": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "waistCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "waistRisk": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "low",
+                  "increased",
+                  null
+                ]
+              },
+              "waistToHeightRatio": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "bmi",
+              "bmiCategory",
+              "healthyWeightKg",
+              "waistCm",
+              "waistRisk",
+              "waistToHeightRatio"
+            ],
+            "description": "Screening indicators with Asian/Indian cut-offs; not a diagnosis"
+          },
+          "goalEstimate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "weeks": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "targetWeightKg",
+              "weeks"
+            ]
+          },
+          "display": {
+            "type": "object",
+            "properties": {
+              "showCalorieNumbers": {
+                "type": "boolean",
+                "description": "False when screening says numbers should be hidden by default"
+              }
+            },
+            "required": [
+              "showCalorieNumbers"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "calorie_floor_applied",
+                    "maintenance_near_floor",
+                    "deficit_capped",
+                    "deficit_limited_mild",
+                    "deficit_removed_for_safety",
+                    "goal_unsafe_underweight",
+                    "recomposition",
+                    "protein_reference_weight",
+                    "protein_moderated_for_health",
+                    "carbs_below_minimum",
+                    "fluid_guidance_from_doctor",
+                    "sex_unspecified_wider_range",
+                    "consider_rest_days",
+                    "intensity_low_until_cleared",
+                    "intensity_capped_unassessed"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "profile_update",
+              "goal_change",
+              "health_update",
+              "recalculation"
+            ]
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TargetInputs"
+          }
+        },
+        "required": [
+          "engineVersion",
+          "energy",
+          "macros",
+          "waterMl",
+          "training",
+          "indicators",
+          "goalEstimate",
+          "display",
+          "notes",
+          "id",
+          "effectiveFrom",
+          "reason",
+          "inputs"
+        ]
+      },
+      "TargetsPreview": {
+        "type": "object",
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/TargetInputs"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/TargetsResult"
+          },
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Targets"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "changes": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "calories": {
+                "type": "number"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "waterMl": {
+                "type": "number"
+              },
+              "weeklyWeightChangeKg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "calories",
+              "proteinG",
+              "carbsG",
+              "fatG",
+              "waterMl",
+              "weeklyWeightChangeKg"
+            ],
+            "description": "Preview minus current; null before onboarding is complete"
+          }
+        },
+        "required": [
+          "inputs",
+          "targets",
+          "current",
+          "changes"
+        ]
+      },
+      "TargetsResult": {
+        "type": "object",
+        "properties": {
+          "engineVersion": {
+            "type": "string"
+          },
+          "energy": {
+            "type": "object",
+            "properties": {
+              "bmr": {
+                "type": "number",
+                "description": "Mifflin-St Jeor resting energy, kcal/day"
+              },
+              "tdee": {
+                "type": "number",
+                "description": "Estimated maintenance, kcal/day"
+              },
+              "maintenanceRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Typical error band of the maintenance estimate"
+              },
+              "calories": {
+                "type": "number",
+                "description": "Daily calorie target"
+              },
+              "calorieRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "Acceptable day-to-day intake; never below the floor"
+              },
+              "floor": {
+                "type": "number",
+                "description": "Safe minimum for this user"
+              },
+              "adjustment": {
+                "type": "number",
+                "description": "calories − tdee; negative is a deficit"
+              },
+              "weeklyWeightChangeKg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "bmr",
+              "tdee",
+              "maintenanceRange",
+              "calories",
+              "calorieRange",
+              "floor",
+              "adjustment",
+              "weeklyWeightChangeKg"
+            ]
+          },
+          "macros": {
+            "type": "object",
+            "properties": {
+              "proteinG": {
+                "type": "number"
+              },
+              "proteinGPerKg": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "fibreG": {
+                "type": "number"
+              },
+              "split": {
+                "type": "object",
+                "properties": {
+                  "proteinPct": {
+                    "type": "number"
+                  },
+                  "carbsPct": {
+                    "type": "number"
+                  },
+                  "fatPct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "proteinPct",
+                  "carbsPct",
+                  "fatPct"
+                ]
+              }
+            },
+            "required": [
+              "proteinG",
+              "proteinGPerKg",
+              "carbsG",
+              "fatG",
+              "fibreG",
+              "split"
+            ]
+          },
+          "waterMl": {
+            "type": "number"
+          },
+          "training": {
+            "type": "object",
+            "properties": {
+              "sessionsPerWeek": {
+                "type": "number"
+              },
+              "sessionMinutes": {
+                "type": "number"
+              },
+              "hardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "rampInHardSetsPerMuscle": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "description": "First week of a new programme"
+              },
+              "intensityCap": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "sessionsPerWeek",
+              "sessionMinutes",
+              "hardSetsPerMuscle",
+              "rampInHardSetsPerMuscle",
+              "intensityCap"
+            ]
+          },
+          "indicators": {
+            "type": "object",
+            "properties": {
+              "bmi": {
+                "type": "number"
+              },
+              "bmiCategory": {
+                "type": "string",
+                "enum": [
+                  "underweight",
+                  "normal",
+                  "overweight",
+                  "obese"
+                ]
+              },
+              "healthyWeightKg": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "waistCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "waistRisk": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "low",
+                  "increased",
+                  null
+                ]
+              },
+              "waistToHeightRatio": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "bmi",
+              "bmiCategory",
+              "healthyWeightKg",
+              "waistCm",
+              "waistRisk",
+              "waistToHeightRatio"
+            ],
+            "description": "Screening indicators with Asian/Indian cut-offs; not a diagnosis"
+          },
+          "goalEstimate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "weeks": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "targetWeightKg",
+              "weeks"
+            ]
+          },
+          "display": {
+            "type": "object",
+            "properties": {
+              "showCalorieNumbers": {
+                "type": "boolean",
+                "description": "False when screening says numbers should be hidden by default"
+              }
+            },
+            "required": [
+              "showCalorieNumbers"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "calorie_floor_applied",
+                    "maintenance_near_floor",
+                    "deficit_capped",
+                    "deficit_limited_mild",
+                    "deficit_removed_for_safety",
+                    "goal_unsafe_underweight",
+                    "recomposition",
+                    "protein_reference_weight",
+                    "protein_moderated_for_health",
+                    "carbs_below_minimum",
+                    "fluid_guidance_from_doctor",
+                    "sex_unspecified_wider_range",
+                    "consider_rest_days",
+                    "intensity_low_until_cleared",
+                    "intensity_capped_unassessed"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "engineVersion",
+          "energy",
+          "macros",
+          "waterMl",
+          "training",
+          "indicators",
+          "goalEstimate",
+          "display",
+          "notes"
+        ]
+      },
+      "TargetsPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "basics": {
+            "type": "object",
+            "properties": {
+              "sexForCalc": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female",
+                  "unspecified"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "heightCm": {
+                "type": "number",
+                "minimum": 120,
+                "maximum": 230
+              },
+              "currentWeightKg": {
+                "type": "number",
+                "minimum": 30,
+                "maximum": 300
+              },
+              "waistCm": {
+                "type": "number",
+                "minimum": 40,
+                "maximum": 200
+              }
+            },
+            "additionalProperties": false
+          },
+          "goal": {
+            "type": "object",
+            "properties": {
+              "goal": {
+                "type": "string",
+                "enum": [
+                  "weight_loss",
+                  "fat_loss",
+                  "muscle_gain",
+                  "weight_gain",
+                  "strength",
+                  "general_fitness",
+                  "endurance",
+                  "mobility"
+                ]
+              },
+              "targetWeightKg": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 30,
+                "maximum": 300
+              }
+            },
+            "additionalProperties": false
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "activityLevel": {
+                "type": "string",
+                "enum": [
+                  "sedentary",
+                  "light",
+                  "moderate",
+                  "active",
+                  "very_active"
+                ]
+              },
+              "experience": {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "workout": {
+            "type": "object",
+            "properties": {
+              "daysPerWeek": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "sessionMinutes": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      15
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      20
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      30
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      45
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      60
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      75
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      90
+                    ]
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "body": {
+            "currentWeightKg": 64
+          },
+          "activity": {
+            "activityLevel": "moderate"
+          }
         }
       }
     },
@@ -3570,7 +5052,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Save health answers (encrypted at rest with a per-user key)",
+        "summary": "Save health answers and run safety screening (both encrypted with a per-user key)",
         "requestBody": {
           "required": true,
           "content": {
@@ -3614,6 +5096,193 @@
           },
           "403": {
             "description": "CONSENT_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/targets/current": {
+      "get": {
+        "tags": [
+          "Targets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Current daily targets (calories, macros, water, training), recomputed if stale",
+        "responses": {
+          "200": {
+            "description": "Current targets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentTargets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Onboarding not finished (ONBOARDING_INCOMPLETE)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/targets/history": {
+      "get": {
+        "tags": [
+          "Targets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Past targets, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/targets/preview": {
+      "post": {
+        "tags": [
+          "Targets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "What-if: targets for changed inputs, compared with current. Nothing is saved.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetsPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED (including safety rules such as underweight targets)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Profile steps needed for a calculation are missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/problem+json": {
                 "schema": {

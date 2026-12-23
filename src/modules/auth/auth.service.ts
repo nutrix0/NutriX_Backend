@@ -4,6 +4,7 @@ import { hmacHex } from '../../core/crypto/keys.js';
 import { AppError, ErrorCode, errors } from '../../core/http/errors.js';
 import type { Locale } from '../../core/http/locale.js';
 import type { Logger } from '../../core/logger.js';
+import { ageOn } from '../../engine/age.js';
 import type { ConsentService } from '../consents/consent.service.js';
 import { currentNoticeVersion } from '../consents/consent.service.js';
 import type { EmailOutbox } from '../email/email.outbox.js';
@@ -60,16 +61,6 @@ export interface AuthServiceDeps {
   throttleKey: Buffer;
   codeTtlMinutes: number;
   logger: Logger;
-}
-
-/** Whole years between `dob` and `now`, by calendar date (UTC). */
-export function ageOn(dob: Date, now: Date): number {
-  let age = now.getUTCFullYear() - dob.getUTCFullYear();
-  const beforeBirthday =
-    now.getUTCMonth() < dob.getUTCMonth() ||
-    (now.getUTCMonth() === dob.getUTCMonth() && now.getUTCDate() < dob.getUTCDate());
-  if (beforeBirthday) age -= 1;
-  return age;
 }
 
 function parseDob(dob: string): Date {

@@ -9,16 +9,29 @@ import {
   secured,
   type ApiRegistry,
 } from '../../core/openapi/registry.js';
+import { CONSTRAINT_TAGS, REFERRALS, RISK_LEVELS } from '../../engine/vocab.js';
 import { authOf, type AuthGuard } from '../auth/auth.middleware.js';
 import type { HealthProfileService } from './health-profile.service.js';
 import { HealthAnswers, QuestionnaireResponse, questionnaireFor } from './health.questionnaire.js';
+
+export const SafetyAssessmentSchema = z
+  .object({
+    riskLevel: z.enum(RISK_LEVELS),
+    requiresClearance: z.boolean(),
+    clearanceMessage: z.string().nullable(),
+    constraintTags: z.array(z.enum(CONSTRAINT_TAGS)),
+    referrals: z.array(z.object({ code: z.enum(REFERRALS), message: z.string() })),
+    assessorVersion: z.string(),
+  })
+  .meta({ id: 'SafetyAssessment' });
 
 const HealthProfileResponse = z
   .object({
     questionnaireVersion: z.number().int(),
     answers: HealthAnswers,
-    riskLevel: z.enum(['unassessed', 'low', 'moderate', 'high', 'blocked']),
+    riskLevel: z.enum(RISK_LEVELS),
     answeredAt: z.string(),
+    assessment: SafetyAssessmentSchema,
   })
   .meta({ id: 'HealthProfile' });
 
@@ -36,7 +49,7 @@ export function healthProfileRouter(deps: {
   });
 
   router.get('/health-profile', noStore, deps.requireAuth, async (req, res) => {
-    const profile = await deps.health.get(authOf(req).userId);
+    const profile = await deps.health.get(authOf(req).userId, resolveLocale(req));
     if (!profile) {
       res.status(204).end();
       return;
@@ -46,7 +59,7 @@ export function healthProfileRouter(deps: {
 
   router.put('/health-profile', noStore, deps.requireAuth, async (req, res) => {
     const { body } = validateRequest(req, { body: HealthAnswers });
-    res.json(await deps.health.save(authOf(req).userId, body));
+    res.json(await deps.health.save(authOf(req).userId, body, resolveLocale(req)));
   });
 
   return router;
@@ -79,7 +92,7 @@ export function registerHealthOpenApi(registry: ApiRegistry): void {
     path: '/v1/health-profile',
     tags,
     security: secured,
-    summary: 'Save health answers (encrypted at rest with a per-user key)',
+    summary: 'Save health answers and run safety screening (both encrypted with a per-user key)',
     request: { body: { required: true, ...jsonContent(HealthAnswers) } },
     responses: {
       200: { description: 'Saved', ...jsonContent(HealthProfileResponse) },
