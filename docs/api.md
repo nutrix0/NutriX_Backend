@@ -62,6 +62,11 @@ Switch on `code`, never on `title` or `detail`.
 | `INTERNAL`                 | 500    | Unexpected server error (quote `requestId` to support)                                   |
 | `SERVICE_UNAVAILABLE`      | 503    | A dependency is temporarily down; retry with backoff                                     |
 
+## Idempotency and concurrency
+
+- `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is **required** on `POST /v1/workout-sessions/sync` and will be on payments and AI jobs. The first successful response is replayed for 24 h (`Idempotent-Replayed: true`); the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; while the first request runs, retries get `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After`.
+- Plans return an `ETag`; `PATCH` needs `If-Match` (`428 PRECONDITION_REQUIRED` without it, `412 PRECONDITION_FAILED` if the plan changed).
+
 ## Rate limits
 
 A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI limits arrive with AI features. `/healthz` and `/readyz` are not limited.
@@ -101,6 +106,18 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | GET          | `/v1/targets/current`                          | bearer           | Current targets (recomputed if stale) + safety summary                                         |
 | GET          | `/v1/targets/history`                          | bearer           | Past targets, newest first (`limit`, `cursor`)                                                 |
 | POST         | `/v1/targets/preview`                          | bearer           | What-if targets for changed inputs; nothing saved (60/min)                                     |
+| GET          | `/v1/public/exercises` · `/{slug}`             | none             | Exercise library for SEO pages (cacheable)                                                     |
+| GET          | `/v1/exercises` · `/{idOrSlug}` · `/history`   | bearer           | Library with `safeForUser`, exercise history with e1RM                                         |
+| GET          | `/v1/workout-plans/active` · `/` · `/{id}`     | bearer           | Plans with live validation (ETag)                                                              |
+| POST         | `/v1/workout-plans/from-template` · `/`        | bearer           | Build from profile / create custom                                                             |
+| PATCH        | `/v1/workout-plans/{id}`                       | bearer           | Edit (`If-Match` required)                                                                     |
+| POST         | `/v1/workout-plans/{id}/activate`              | bearer           | Make active                                                                                    |
+| GET / POST   | `/v1/workout-plans/{id}/items/{itemId}/…`      | bearer           | `alternatives` / `swap`                                                                        |
+| GET          | `/v1/workouts/today` · `calendar` · `volume`   | bearer           | Today's workout, calendar, weekly sets per muscle                                              |
+| GET          | `/v1/workouts/overload-suggestions`            | bearer           | Next-session targets                                                                           |
+| POST         | `/v1/workout-sessions/sync`                    | bearer + key     | Offline upload; `Idempotency-Key` required                                                     |
+| GET / DELETE | `/v1/workout-sessions` · `/{id}`               | bearer           | Logged sessions                                                                                |
+| GET          | `/v1/personal-records`                         | bearer           | Current records                                                                                |
 
 `/v1/config/app` values live in the `system_config` collection (keys `app.android.minVersion`, `app.android.latestVersion`, `app.maintenance`). They'll be editable from the admin dashboard in Phase 10. Until then, update them in MongoDB. Invalid values are ignored in favour of safe defaults.
 

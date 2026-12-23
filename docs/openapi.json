@@ -178,6 +178,13 @@
               "NOT_FOUND",
               "ROUTE_NOT_FOUND",
               "CONFLICT",
+              "PRECONDITION_FAILED",
+              "PRECONDITION_REQUIRED",
+              "PLAN_INVALID",
+              "NO_ACTIVE_PLAN",
+              "IDEMPOTENCY_KEY_REQUIRED",
+              "IDEMPOTENCY_KEY_REUSED",
+              "IDEMPOTENCY_IN_PROGRESS",
               "RATE_LIMITED",
               "SERVICE_UNAVAILABLE",
               "INTERNAL"
@@ -3220,6 +3227,3669 @@
             "activityLevel": "moderate"
           }
         }
+      },
+      "ExerciseSearchResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSearchItem"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ]
+      },
+      "ExerciseSearchItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "secondaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "movementPattern": {
+            "type": "string",
+            "enum": [
+              "squat",
+              "hinge",
+              "lunge",
+              "push_h",
+              "push_v",
+              "pull_h",
+              "pull_v",
+              "carry",
+              "core",
+              "rotation",
+              "isolation_upper",
+              "isolation_lower",
+              "cardio",
+              "mobility"
+            ]
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball"
+              ]
+            }
+          },
+          "location": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            }
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "mechanics": {
+            "type": "string",
+            "enum": [
+              "compound",
+              "isolation"
+            ]
+          },
+          "unilateral": {
+            "type": "boolean"
+          },
+          "trackingType": {
+            "type": "string",
+            "enum": [
+              "weight_reps",
+              "reps",
+              "time",
+              "distance_time"
+            ]
+          },
+          "thumbnailUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "safeForUser": {
+            "type": "boolean",
+            "description": "Absent before onboarding is complete"
+          },
+          "fitsSetup": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "contraindicated",
+                    "impact",
+                    "equipment",
+                    "location",
+                    "difficulty"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "primaryMuscles",
+          "secondaryMuscles",
+          "movementPattern",
+          "equipment",
+          "location",
+          "difficulty",
+          "impact",
+          "mechanics",
+          "unilateral",
+          "trackingType",
+          "thumbnailUrl"
+        ]
+      },
+      "ExerciseDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "secondaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "movementPattern": {
+            "type": "string",
+            "enum": [
+              "squat",
+              "hinge",
+              "lunge",
+              "push_h",
+              "push_v",
+              "pull_h",
+              "pull_v",
+              "carry",
+              "core",
+              "rotation",
+              "isolation_upper",
+              "isolation_lower",
+              "cardio",
+              "mobility"
+            ]
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball"
+              ]
+            }
+          },
+          "location": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            }
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "mechanics": {
+            "type": "string",
+            "enum": [
+              "compound",
+              "isolation"
+            ]
+          },
+          "unilateral": {
+            "type": "boolean"
+          },
+          "trackingType": {
+            "type": "string",
+            "enum": [
+              "weight_reps",
+              "reps",
+              "time",
+              "distance_time"
+            ]
+          },
+          "thumbnailUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commonMistakes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "thumbnailUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "imageUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "videoUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "license": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "thumbnailUrl",
+              "imageUrls",
+              "videoUrl",
+              "license"
+            ]
+          },
+          "regressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "progressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "primaryMuscles",
+          "secondaryMuscles",
+          "movementPattern",
+          "equipment",
+          "location",
+          "difficulty",
+          "impact",
+          "mechanics",
+          "unilateral",
+          "trackingType",
+          "thumbnailUrl",
+          "aliases",
+          "instructions",
+          "cues",
+          "commonMistakes",
+          "media",
+          "regressions",
+          "progressions",
+          "alternatives",
+          "updatedAt"
+        ]
+      },
+      "ExerciseSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "secondaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "movementPattern": {
+            "type": "string",
+            "enum": [
+              "squat",
+              "hinge",
+              "lunge",
+              "push_h",
+              "push_v",
+              "pull_h",
+              "pull_v",
+              "carry",
+              "core",
+              "rotation",
+              "isolation_upper",
+              "isolation_lower",
+              "cardio",
+              "mobility"
+            ]
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball"
+              ]
+            }
+          },
+          "location": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            }
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "mechanics": {
+            "type": "string",
+            "enum": [
+              "compound",
+              "isolation"
+            ]
+          },
+          "unilateral": {
+            "type": "boolean"
+          },
+          "trackingType": {
+            "type": "string",
+            "enum": [
+              "weight_reps",
+              "reps",
+              "time",
+              "distance_time"
+            ]
+          },
+          "thumbnailUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "primaryMuscles",
+          "secondaryMuscles",
+          "movementPattern",
+          "equipment",
+          "location",
+          "difficulty",
+          "impact",
+          "mechanics",
+          "unilateral",
+          "trackingType",
+          "thumbnailUrl"
+        ]
+      },
+      "UserExerciseDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "secondaryMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            }
+          },
+          "movementPattern": {
+            "type": "string",
+            "enum": [
+              "squat",
+              "hinge",
+              "lunge",
+              "push_h",
+              "push_v",
+              "pull_h",
+              "pull_v",
+              "carry",
+              "core",
+              "rotation",
+              "isolation_upper",
+              "isolation_lower",
+              "cardio",
+              "mobility"
+            ]
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball"
+              ]
+            }
+          },
+          "location": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            }
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "mechanics": {
+            "type": "string",
+            "enum": [
+              "compound",
+              "isolation"
+            ]
+          },
+          "unilateral": {
+            "type": "boolean"
+          },
+          "trackingType": {
+            "type": "string",
+            "enum": [
+              "weight_reps",
+              "reps",
+              "time",
+              "distance_time"
+            ]
+          },
+          "thumbnailUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commonMistakes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "thumbnailUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "imageUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "videoUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "license": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "thumbnailUrl",
+              "imageUrls",
+              "videoUrl",
+              "license"
+            ]
+          },
+          "regressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "progressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "safeForUser": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "fitsSetup": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "contraindicated",
+                    "impact",
+                    "equipment",
+                    "location",
+                    "difficulty"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "primaryMuscles",
+          "secondaryMuscles",
+          "movementPattern",
+          "equipment",
+          "location",
+          "difficulty",
+          "impact",
+          "mechanics",
+          "unilateral",
+          "trackingType",
+          "thumbnailUrl",
+          "aliases",
+          "instructions",
+          "cues",
+          "commonMistakes",
+          "media",
+          "regressions",
+          "progressions",
+          "alternatives",
+          "updatedAt",
+          "safeForUser",
+          "fitsSetup",
+          "reasons"
+        ]
+      },
+      "ExerciseHistory": {
+        "type": "object",
+        "properties": {
+          "exercise": {
+            "$ref": "#/components/schemas/ExerciseSummary"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sessionId": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "sets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "clientSetId": {
+                        "type": "string"
+                      },
+                      "setType": {
+                        "type": "string",
+                        "enum": [
+                          "warmup",
+                          "working",
+                          "drop",
+                          "failure"
+                        ]
+                      },
+                      "weightKg": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "reps": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "durationSec": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "distanceM": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "rpe": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "completedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "clientSetId",
+                      "setType",
+                      "weightKg",
+                      "reps",
+                      "durationSec",
+                      "distanceM",
+                      "rpe",
+                      "completedAt"
+                    ]
+                  }
+                },
+                "workingSets": {
+                  "type": "integer"
+                },
+                "volumeKg": {
+                  "type": "number"
+                },
+                "bestE1rmKg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "maxWeightKg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "sessionId",
+                "date",
+                "sets",
+                "workingSets",
+                "volumeKg",
+                "bestE1rmKg",
+                "maxWeightKg"
+              ]
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "max_weight",
+                    "e1rm",
+                    "max_reps",
+                    "max_volume_session",
+                    "best_time",
+                    "max_distance"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "reps",
+                    "sec",
+                    "m"
+                  ]
+                },
+                "achievedAt": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "value",
+                "unit",
+                "achievedAt",
+                "sessionId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "exercise",
+          "entries",
+          "records"
+        ]
+      },
+      "WorkoutPlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "template",
+              "custom",
+              "ai",
+              "ai_adjusted"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "weight_loss",
+              "fat_loss",
+              "muscle_gain",
+              "weight_gain",
+              "strength",
+              "general_fitness",
+              "endurance",
+              "mobility"
+            ]
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "full_body",
+              "upper_lower",
+              "ppl",
+              "home_circuit",
+              "mobility",
+              "custom"
+            ]
+          },
+          "startLocalDate": {
+            "type": "string"
+          },
+          "weeks": {
+            "type": "integer"
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6,
+                  "description": "0 = Sunday … 6 = Saturday"
+                },
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "required": [
+                "weekday",
+                "dayIndex"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dayIndex": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "focus": {
+                  "type": "string",
+                  "enum": [
+                    "full_body_a",
+                    "full_body_b",
+                    "upper",
+                    "lower",
+                    "push",
+                    "pull",
+                    "legs",
+                    "circuit",
+                    "cardio_core",
+                    "mobility",
+                    "custom"
+                  ]
+                },
+                "focusMuscles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "chest",
+                      "front_delts",
+                      "side_delts",
+                      "rear_delts",
+                      "lats",
+                      "upper_back",
+                      "traps",
+                      "biceps",
+                      "triceps",
+                      "forearms",
+                      "abs",
+                      "obliques",
+                      "lower_back",
+                      "glutes",
+                      "quads",
+                      "hamstrings",
+                      "adductors",
+                      "calves",
+                      "hip_flexors",
+                      "cardio"
+                    ]
+                  }
+                },
+                "estimatedMinutes": {
+                  "type": "integer"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string"
+                      },
+                      "exerciseId": {
+                        "type": "string"
+                      },
+                      "exercise": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/ExerciseSummary"
+                          },
+                          {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      "order": {
+                        "type": "integer"
+                      },
+                      "supersetGroup": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sets": {
+                        "type": "integer"
+                      },
+                      "repRange": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "durationSecRange": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "targetRpe": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "restSec": {
+                        "type": "number"
+                      },
+                      "startingLoadKg": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "notes": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "progression": {
+                        "type": "object",
+                        "properties": {
+                          "scheme": {
+                            "type": "string",
+                            "enum": [
+                              "double_progression",
+                              "linear",
+                              "time",
+                              "none"
+                            ]
+                          },
+                          "incrementKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "scheme",
+                          "incrementKg"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "itemId",
+                      "exerciseId",
+                      "exercise",
+                      "order",
+                      "supersetGroup",
+                      "sets",
+                      "repRange",
+                      "durationSecRange",
+                      "targetRpe",
+                      "restSec",
+                      "startingLoadKg",
+                      "notes",
+                      "progression"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "dayIndex",
+                "title",
+                "focus",
+                "focusMuscles",
+                "estimatedMinutes",
+                "items"
+              ]
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "volume_limited_by_time",
+                    "slot_skipped_no_exercise",
+                    "low_intensity_programme",
+                    "beginner_extra_days_as_recovery"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          },
+          "validation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "valid": {
+                "type": "boolean"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanIssue"
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanIssue"
+                }
+              },
+              "weeklyMuscleSets": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "valid",
+              "errors",
+              "warnings",
+              "weeklyMuscleSets"
+            ],
+            "description": "Checked against your current profile and health answers; null before onboarding"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "etag": {
+            "type": "string",
+            "description": "Send as If-Match when editing"
+          },
+          "activatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "source",
+          "name",
+          "goal",
+          "split",
+          "startLocalDate",
+          "weeks",
+          "schedule",
+          "days",
+          "notes",
+          "validation",
+          "version",
+          "etag",
+          "activatedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PlanIssue": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "exercise_unknown",
+              "exercise_contraindicated",
+              "impact_above_cap",
+              "rpe_above_cap",
+              "target_missing",
+              "rep_range_invalid",
+              "duration_range_invalid",
+              "day_empty",
+              "duplicate_day_index",
+              "schedule_empty",
+              "schedule_duplicate_weekday",
+              "schedule_unknown_day",
+              "day_too_long",
+              "volume_above_safe_max",
+              "equipment_missing",
+              "location_mismatch",
+              "difficulty_above_level",
+              "session_over_time",
+              "volume_below_target",
+              "volume_above_target",
+              "same_muscles_consecutive_days",
+              "schedule_differs_from_profile",
+              "day_not_scheduled"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "path",
+          "message"
+        ]
+      },
+      "WorkoutPlanList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "active",
+                    "archived"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "template",
+                    "custom",
+                    "ai",
+                    "ai_adjusted"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "goal": {
+                  "type": "string",
+                  "enum": [
+                    "weight_loss",
+                    "fat_loss",
+                    "muscle_gain",
+                    "weight_gain",
+                    "strength",
+                    "general_fitness",
+                    "endurance",
+                    "mobility"
+                  ]
+                },
+                "split": {
+                  "type": "string"
+                },
+                "daysPerWeek": {
+                  "type": "integer"
+                },
+                "startLocalDate": {
+                  "type": "string"
+                },
+                "weeks": {
+                  "type": "integer"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "source",
+                "name",
+                "goal",
+                "split",
+                "daysPerWeek",
+                "startLocalDate",
+                "weeks",
+                "version",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CreateWorkoutPlanRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "weight_loss",
+              "fat_loss",
+              "muscle_gain",
+              "weight_gain",
+              "strength",
+              "general_fitness",
+              "endurance",
+              "mobility"
+            ]
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6,
+                  "description": "0 = Sunday … 6 = Saturday"
+                },
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "required": [
+                "weekday",
+                "dayIndex"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 7
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                      },
+                      "exerciseId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{24}$"
+                      },
+                      "supersetGroup": {
+                        "type": "string",
+                        "maxLength": 4
+                      },
+                      "sets": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      "repRange": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "durationSecRange": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 5,
+                            "maximum": 7200
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 5,
+                            "maximum": 7200
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "targetRpe": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 10
+                      },
+                      "restSec": {
+                        "type": "integer",
+                        "minimum": 15,
+                        "maximum": 600
+                      },
+                      "startingLoadKg": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                      },
+                      "notes": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "exerciseId",
+                      "sets",
+                      "restSec"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 15
+                }
+              },
+              "required": [
+                "dayIndex",
+                "title",
+                "items"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 7
+          },
+          "activate": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "name",
+          "schedule",
+          "days"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "name": "My home plan",
+          "schedule": [
+            {
+              "weekday": 1,
+              "dayIndex": 0
+            },
+            {
+              "weekday": 4,
+              "dayIndex": 0
+            }
+          ],
+          "days": [
+            {
+              "dayIndex": 0,
+              "title": "Full body",
+              "items": [
+                {
+                  "exerciseId": "665f1c2e8a1b2c3d4e5f6a7b",
+                  "sets": 3,
+                  "repRange": [
+                    10,
+                    15
+                  ],
+                  "restSec": 60,
+                  "targetRpe": 7
+                }
+              ]
+            }
+          ],
+          "activate": true
+        }
+      },
+      "UpdateWorkoutPlanRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "weight_loss",
+              "fat_loss",
+              "muscle_gain",
+              "weight_gain",
+              "strength",
+              "general_fitness",
+              "endurance",
+              "mobility"
+            ]
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6,
+                  "description": "0 = Sunday … 6 = Saturday"
+                },
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "required": [
+                "weekday",
+                "dayIndex"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 7
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                      },
+                      "exerciseId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{24}$"
+                      },
+                      "supersetGroup": {
+                        "type": "string",
+                        "maxLength": 4
+                      },
+                      "sets": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      "repRange": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "durationSecRange": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 5,
+                            "maximum": 7200
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 5,
+                            "maximum": 7200
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "targetRpe": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 10
+                      },
+                      "restSec": {
+                        "type": "integer",
+                        "minimum": 15,
+                        "maximum": 600
+                      },
+                      "startingLoadKg": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                      },
+                      "notes": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "exerciseId",
+                      "sets",
+                      "restSec"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 15
+                }
+              },
+              "required": [
+                "dayIndex",
+                "title",
+                "items"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 7
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "name": "Renamed plan"
+        }
+      },
+      "ExerciseAlternatives": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/ExerciseSummary"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "alternatives"
+        ]
+      },
+      "SwapExerciseRequest": {
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          }
+        },
+        "required": [
+          "exerciseId"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "exerciseId": "665f1c2e8a1b2c3d4e5f6a7b"
+        }
+      },
+      "TodayWorkout": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "integer"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "planWeek": {
+            "type": "integer"
+          },
+          "rampIn": {
+            "type": "boolean"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "dayIndex": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "focus": {
+                "type": "string",
+                "enum": [
+                  "full_body_a",
+                  "full_body_b",
+                  "upper",
+                  "lower",
+                  "push",
+                  "pull",
+                  "legs",
+                  "circuit",
+                  "cardio_core",
+                  "mobility",
+                  "custom"
+                ]
+              },
+              "focusMuscles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "chest",
+                    "front_delts",
+                    "side_delts",
+                    "rear_delts",
+                    "lats",
+                    "upper_back",
+                    "traps",
+                    "biceps",
+                    "triceps",
+                    "forearms",
+                    "abs",
+                    "obliques",
+                    "lower_back",
+                    "glutes",
+                    "quads",
+                    "hamstrings",
+                    "adductors",
+                    "calves",
+                    "hip_flexors",
+                    "cardio"
+                  ]
+                }
+              },
+              "estimatedMinutes": {
+                "type": "integer"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "itemId": {
+                      "type": "string"
+                    },
+                    "exerciseId": {
+                      "type": "string"
+                    },
+                    "exercise": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ExerciseSummary"
+                        },
+                        {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      ]
+                    },
+                    "order": {
+                      "type": "integer"
+                    },
+                    "plannedSets": {
+                      "type": "integer"
+                    },
+                    "sets": {
+                      "type": "integer",
+                      "description": "Sets for this week (week 1 is a ramp-in at ~60 %)"
+                    },
+                    "repRange": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "durationSecRange": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "targetRpe": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "restSec": {
+                      "type": "number"
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastPerformance": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "sessionId": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "sets": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "clientSetId": {
+                                "type": "string"
+                              },
+                              "setType": {
+                                "type": "string",
+                                "enum": [
+                                  "warmup",
+                                  "working",
+                                  "drop",
+                                  "failure"
+                                ]
+                              },
+                              "weightKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "reps": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "durationSec": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "distanceM": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "rpe": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "completedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clientSetId",
+                              "setType",
+                              "weightKg",
+                              "reps",
+                              "durationSec",
+                              "distanceM",
+                              "rpe",
+                              "completedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "sessionId",
+                        "date",
+                        "sets"
+                      ]
+                    },
+                    "suggestion": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "start",
+                            "increase_load",
+                            "add_reps",
+                            "repeat",
+                            "deload",
+                            "progress_exercise",
+                            "add_time"
+                          ]
+                        },
+                        "sets": {
+                          "type": "integer"
+                        },
+                        "weightKg": {
+                          "type": "number"
+                        },
+                        "reps": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "durationSec": {
+                          "type": "number"
+                        },
+                        "progressionExerciseId": {
+                          "type": "string"
+                        },
+                        "progressionExercise": {
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/ExerciseSummary"
+                            },
+                            {
+                              "type": [
+                                "object",
+                                "null"
+                              ]
+                            }
+                          ]
+                        },
+                        "basedOn": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sets",
+                        "progressionExercise",
+                        "basedOn"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "exerciseId",
+                    "exercise",
+                    "order",
+                    "plannedSets",
+                    "sets",
+                    "repRange",
+                    "durationSecRange",
+                    "targetRpe",
+                    "restSec",
+                    "notes",
+                    "lastPerformance",
+                    "suggestion"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "dayIndex",
+              "title",
+              "focus",
+              "focusMuscles",
+              "estimatedMinutes",
+              "items"
+            ]
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "in_progress",
+                    "completed",
+                    "abandoned"
+                  ]
+                },
+                "dayIndex": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "status",
+                "dayIndex"
+              ]
+            }
+          },
+          "nextWorkout": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "dayIndex": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "dayIndex",
+              "title"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "weekday",
+          "planId",
+          "planWeek",
+          "rampIn",
+          "scheduled",
+          "day",
+          "sessions",
+          "nextWorkout"
+        ]
+      },
+      "WorkoutCalendar": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "scheduled": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "dayIndex": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "dayIndex",
+                    "title"
+                  ]
+                },
+                "sessions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "in_progress",
+                          "completed",
+                          "abandoned"
+                        ]
+                      },
+                      "dayIndex": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "setCount": {
+                        "type": "integer"
+                      },
+                      "durationMin": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status",
+                      "dayIndex",
+                      "setCount",
+                      "durationMin"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "date",
+                "scheduled",
+                "sessions"
+              ]
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "planId",
+          "days"
+        ]
+      },
+      "OverloadSuggestions": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "planWeek": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dayIndex": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string"
+                      },
+                      "exerciseId": {
+                        "type": "string"
+                      },
+                      "exercise": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/ExerciseSummary"
+                          },
+                          {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      "order": {
+                        "type": "integer"
+                      },
+                      "plannedSets": {
+                        "type": "integer"
+                      },
+                      "sets": {
+                        "type": "integer",
+                        "description": "Sets for this week (week 1 is a ramp-in at ~60 %)"
+                      },
+                      "repRange": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "durationSecRange": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "targetRpe": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "restSec": {
+                        "type": "number"
+                      },
+                      "notes": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "lastPerformance": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "sessionId": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "sets": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "clientSetId": {
+                                  "type": "string"
+                                },
+                                "setType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "warmup",
+                                    "working",
+                                    "drop",
+                                    "failure"
+                                  ]
+                                },
+                                "weightKg": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "reps": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "durationSec": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "distanceM": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "rpe": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "completedAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "clientSetId",
+                                "setType",
+                                "weightKg",
+                                "reps",
+                                "durationSec",
+                                "distanceM",
+                                "rpe",
+                                "completedAt"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "sessionId",
+                          "date",
+                          "sets"
+                        ]
+                      },
+                      "suggestion": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "start",
+                              "increase_load",
+                              "add_reps",
+                              "repeat",
+                              "deload",
+                              "progress_exercise",
+                              "add_time"
+                            ]
+                          },
+                          "sets": {
+                            "type": "integer"
+                          },
+                          "weightKg": {
+                            "type": "number"
+                          },
+                          "reps": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "durationSec": {
+                            "type": "number"
+                          },
+                          "progressionExerciseId": {
+                            "type": "string"
+                          },
+                          "progressionExercise": {
+                            "allOf": [
+                              {
+                                "$ref": "#/components/schemas/ExerciseSummary"
+                              },
+                              {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              }
+                            ]
+                          },
+                          "basedOn": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "sets",
+                          "progressionExercise",
+                          "basedOn"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "itemId",
+                      "exerciseId",
+                      "exercise",
+                      "order",
+                      "plannedSets",
+                      "sets",
+                      "repRange",
+                      "durationSecRange",
+                      "targetRpe",
+                      "restSec",
+                      "notes",
+                      "lastPerformance",
+                      "suggestion"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "dayIndex",
+                "title",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "planId",
+          "planWeek",
+          "days"
+        ]
+      },
+      "WeeklyVolume": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ]
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekStart": {
+                  "type": "string"
+                },
+                "sessions": {
+                  "type": "integer"
+                },
+                "setCount": {
+                  "type": "integer"
+                },
+                "volumeKg": {
+                  "type": "number"
+                },
+                "muscleSets": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "weekStart",
+                "sessions",
+                "setCount",
+                "volumeKg",
+                "muscleSets"
+              ]
+            }
+          }
+        },
+        "required": [
+          "target",
+          "weeks"
+        ]
+      },
+      "WorkoutSyncResult": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "totals": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "volumeKg": {
+                      "type": "number"
+                    },
+                    "setCount": {
+                      "type": "integer"
+                    },
+                    "durationMin": {
+                      "type": "integer"
+                    },
+                    "muscleSets": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "volumeKg",
+                    "setCount",
+                    "durationMin",
+                    "muscleSets"
+                  ]
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clientId",
+                "status",
+                "id",
+                "totals",
+                "errors"
+              ]
+            }
+          },
+          "newRecords": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "exerciseId": {
+                  "type": "string"
+                },
+                "exerciseName": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "max_weight",
+                    "e1rm",
+                    "max_reps",
+                    "max_volume_session",
+                    "best_time",
+                    "max_distance"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "reps",
+                    "sec",
+                    "m"
+                  ]
+                },
+                "sessionId": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exerciseId",
+                "exerciseName",
+                "type",
+                "value",
+                "unit",
+                "sessionId",
+                "clientId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "results",
+          "newRecords"
+        ]
+      },
+      "WorkoutSyncRequest": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "planId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{24}$"
+                },
+                "dayIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "startedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "endedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "in_progress",
+                    "completed",
+                    "abandoned"
+                  ]
+                },
+                "exercises": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "exerciseId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{24}$"
+                      },
+                      "itemId": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "notes": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "sets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "clientSetId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                            },
+                            "setType": {
+                              "type": "string",
+                              "enum": [
+                                "warmup",
+                                "working",
+                                "drop",
+                                "failure"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 500
+                            },
+                            "reps": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 500
+                            },
+                            "durationSec": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 14400
+                            },
+                            "distanceM": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "rpe": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 10
+                            },
+                            "completedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "clientSetId",
+                            "setType"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 50
+                      }
+                    },
+                    "required": [
+                      "exerciseId",
+                      "sets"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 40
+                },
+                "perceivedEffort": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "mood": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "clientId",
+                "startedAt",
+                "status",
+                "exercises",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "sessions": [
+            {
+              "clientId": "01JFZ3W8T6Q2V9X4K7M1N5P8RC",
+              "localDate": "2026-12-23",
+              "startedAt": "2026-12-23T01:30:00.000Z",
+              "endedAt": "2026-12-23T02:15:00.000Z",
+              "status": "completed",
+              "exercises": [
+                {
+                  "exerciseId": "665f1c2e8a1b2c3d4e5f6a7b",
+                  "sets": [
+                    {
+                      "clientSetId": "s1",
+                      "setType": "working",
+                      "weightKg": 20,
+                      "reps": 12,
+                      "rpe": 7
+                    },
+                    {
+                      "clientSetId": "s2",
+                      "setType": "working",
+                      "weightKg": 20,
+                      "reps": 11,
+                      "rpe": 8
+                    }
+                  ]
+                }
+              ],
+              "clientUpdatedAt": "2026-12-23T02:15:00.000Z"
+            }
+          ]
+        }
+      },
+      "WorkoutSessionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "planId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dayIndex": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "localDate": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "endedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "in_progress",
+                    "completed",
+                    "abandoned"
+                  ]
+                },
+                "totals": {
+                  "type": "object",
+                  "properties": {
+                    "volumeKg": {
+                      "type": "number"
+                    },
+                    "setCount": {
+                      "type": "integer"
+                    },
+                    "durationMin": {
+                      "type": "integer"
+                    },
+                    "muscleSets": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "volumeKg",
+                    "setCount",
+                    "durationMin",
+                    "muscleSets"
+                  ]
+                },
+                "syncedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "planId",
+                "dayIndex",
+                "localDate",
+                "startedAt",
+                "endedAt",
+                "status",
+                "totals",
+                "syncedAt"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "WorkoutSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dayIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "volumeKg": {
+                "type": "number"
+              },
+              "setCount": {
+                "type": "integer"
+              },
+              "durationMin": {
+                "type": "integer"
+              },
+              "muscleSets": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "volumeKg",
+              "setCount",
+              "durationMin",
+              "muscleSets"
+            ]
+          },
+          "syncedAt": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "exerciseId": {
+                  "type": "string"
+                },
+                "exercise": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ExerciseSummary"
+                    },
+                    {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  ]
+                },
+                "itemId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "order": {
+                  "type": "integer"
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "clientSetId": {
+                        "type": "string"
+                      },
+                      "setType": {
+                        "type": "string",
+                        "enum": [
+                          "warmup",
+                          "working",
+                          "drop",
+                          "failure"
+                        ]
+                      },
+                      "weightKg": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "reps": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "durationSec": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "distanceM": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "rpe": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "completedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "clientSetId",
+                      "setType",
+                      "weightKg",
+                      "reps",
+                      "durationSec",
+                      "distanceM",
+                      "rpe",
+                      "completedAt"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "exerciseId",
+                "exercise",
+                "itemId",
+                "order",
+                "notes",
+                "sets"
+              ]
+            }
+          },
+          "perceivedEffort": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mood": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "planId",
+          "dayIndex",
+          "localDate",
+          "startedAt",
+          "endedAt",
+          "status",
+          "totals",
+          "syncedAt",
+          "exercises",
+          "perceivedEffort",
+          "mood",
+          "notes"
+        ]
+      },
+      "PersonalRecords": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "exercise": {
+                  "$ref": "#/components/schemas/ExerciseSummary"
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "max_weight",
+                          "e1rm",
+                          "max_reps",
+                          "max_volume_session",
+                          "best_time",
+                          "max_distance"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "kg",
+                          "reps",
+                          "sec",
+                          "m"
+                        ]
+                      },
+                      "achievedAt": {
+                        "type": "string"
+                      },
+                      "sessionId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "value",
+                      "unit",
+                      "achievedAt",
+                      "sessionId"
+                    ]
+                  }
+                },
+                "latestAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exercise",
+                "records",
+                "latestAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       }
     },
     "parameters": {}
@@ -5283,6 +8953,1815 @@
           },
           "429": {
             "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/exercises": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "summary": "Search the exercise library (public, cacheable)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            },
+            "required": false,
+            "name": "muscle",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "squat",
+                "hinge",
+                "lunge",
+                "push_h",
+                "push_v",
+                "pull_h",
+                "pull_v",
+                "carry",
+                "core",
+                "rotation",
+                "isolation_upper",
+                "isolation_lower",
+                "cardio",
+                "mobility"
+              ]
+            },
+            "required": false,
+            "name": "pattern",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball",
+                "none"
+              ]
+            },
+            "required": false,
+            "name": "equipment",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            },
+            "required": false,
+            "name": "location",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "required": false,
+            "name": "maxDifficulty",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "suitableOnly",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercises",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/exercises/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "summary": "Exercise detail (public, cacheable)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exercises": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Search exercises with safeForUser / fitsSetup flags for the signed-in user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "front_delts",
+                "side_delts",
+                "rear_delts",
+                "lats",
+                "upper_back",
+                "traps",
+                "biceps",
+                "triceps",
+                "forearms",
+                "abs",
+                "obliques",
+                "lower_back",
+                "glutes",
+                "quads",
+                "hamstrings",
+                "adductors",
+                "calves",
+                "hip_flexors",
+                "cardio"
+              ]
+            },
+            "required": false,
+            "name": "muscle",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "squat",
+                "hinge",
+                "lunge",
+                "push_h",
+                "push_v",
+                "pull_h",
+                "pull_v",
+                "carry",
+                "core",
+                "rotation",
+                "isolation_upper",
+                "isolation_lower",
+                "cardio",
+                "mobility"
+              ]
+            },
+            "required": false,
+            "name": "pattern",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dumbbells",
+                "barbell",
+                "kettlebell",
+                "resistance_bands",
+                "pullup_bar",
+                "bench",
+                "yoga_mat",
+                "skipping_rope",
+                "treadmill",
+                "stationary_bike",
+                "cable",
+                "machine",
+                "smith_machine",
+                "ez_bar",
+                "dip_bars",
+                "step_box",
+                "rower",
+                "medicine_ball",
+                "none"
+              ]
+            },
+            "required": false,
+            "name": "equipment",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gym",
+                "home"
+              ]
+            },
+            "required": false,
+            "name": "location",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "required": false,
+            "name": "maxDifficulty",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "suitableOnly",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercises",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exercises/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Exercise detail, alternatives and whether it suits the user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserExerciseDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exercises/{idOrSlug}/history": {
+      "get": {
+        "tags": [
+          "Exercises"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your sets of this exercise over time, with e1RM and records",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "idOrSlug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/active": {
+      "get": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Active plan with live validation against your profile (ETag header)",
+        "responses": {
+          "200": {
+            "description": "Active plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NO_ACTIVE_PLAN",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans": {
+      "get": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your plans, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlanList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a custom plan (same safety validation as generated plans)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkoutPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PLAN_INVALID: breaks safety or structure rules (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/from-template": {
+      "post": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Build a deterministic plan from your profile and make it active",
+        "responses": {
+          "201": {
+            "description": "New active plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Exercise library not ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/{id}": {
+      "get": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Plan detail (ETag header)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Edit a plan (If-Match required); warnings come back in validation",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "ETag from the last read of the plan"
+            },
+            "required": true,
+            "description": "ETag from the last read of the plan",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkoutPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Archived plan",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "PRECONDITION_FAILED: plan changed since it was read",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PLAN_INVALID: breaks safety or structure rules (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "PRECONDITION_REQUIRED: If-Match missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a draft or archived plan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plan is active",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/{id}/activate": {
+      "post": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Make a plan active (the previous one is archived); restarts week 1",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PLAN_INVALID: breaks safety or structure rules (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/{id}/items/{itemId}/alternatives": {
+      "get": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Safe alternatives for a plan item, best match first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alternatives",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseAlternatives"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/{id}/items/{itemId}/swap": {
+      "post": {
+        "tags": [
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Swap the exercise of a plan item",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "ETag from the last read of the plan"
+            },
+            "required": false,
+            "description": "ETag from the last read of the plan",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapExerciseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "PRECONDITION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PLAN_INVALID: breaks safety or structure rules (see errors[].code)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workouts/today": {
+      "get": {
+        "tags": [
+          "Workouts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Today's workout (your time zone), last performance and next-session targets",
+        "responses": {
+          "200": {
+            "description": "Today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayWorkout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NO_ACTIVE_PLAN",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workouts/calendar": {
+      "get": {
+        "tags": [
+          "Workouts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Scheduled and logged workouts per date (at most 92 days)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Calendar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutCalendar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workouts/overload-suggestions": {
+      "get": {
+        "tags": [
+          "Workouts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deterministic next-session targets for every exercise in the active plan",
+        "responses": {
+          "200": {
+            "description": "Suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverloadSuggestions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NO_ACTIVE_PLAN",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workouts/volume": {
+      "get": {
+        "tags": [
+          "Workouts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Weekly hard sets per muscle compared with your target range",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 26,
+              "default": 4
+            },
+            "required": false,
+            "name": "weeks",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyVolume"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-sessions/sync": {
+      "post": {
+        "tags": [
+          "Workout sessions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upload offline sessions (idempotent per clientId; later device edits win)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "description": "Retries with the same key replay the first response"
+            },
+            "required": true,
+            "description": "Retries with the same key replay the first response",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutSyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-session results and any new personal records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED or IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-sessions": {
+      "get": {
+        "tags": [
+          "Workout sessions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Logged sessions, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-sessions/{id}": {
+      "get": {
+        "tags": [
+          "Workout sessions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Session detail with every set",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Workout sessions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a session (records are recalculated)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personal-records": {
+      "get": {
+        "tags": [
+          "Workout sessions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Current personal records per exercise",
+        "responses": {
+          "200": {
+            "description": "Records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalRecords"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/problem+json": {
                 "schema": {

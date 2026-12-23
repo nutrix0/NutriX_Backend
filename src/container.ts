@@ -29,6 +29,15 @@ import { TargetsRecord } from './modules/targets/targets.model.js';
 import { TARGET_INPUT_STEPS, TargetsService } from './modules/targets/targets.service.js';
 import { UserKey } from './modules/security/user-key.model.js';
 import { User } from './modules/users/user.model.js';
+import { Exercise } from './modules/workouts/exercise.model.js';
+import { ExerciseLibrary } from './modules/workouts/exercise-library.js';
+import { PersonalRecord } from './modules/workouts/personal-record.model.js';
+import { TrainingContextService } from './modules/workouts/training-context.js';
+import { WorkoutPlan } from './modules/workouts/workout-plan.model.js';
+import { WorkoutPlanService } from './modules/workouts/workout-plan.service.js';
+import { WorkoutScheduleService } from './modules/workouts/workout-schedule.service.js';
+import { WorkoutSession } from './modules/workouts/workout-session.model.js';
+import { WorkoutSessionService } from './modules/workouts/workout-session.service.js';
 
 export type ServicesEnv = Pick<
   Env,
@@ -64,6 +73,11 @@ export interface Services {
   profiles: ProfileService;
   health: HealthProfileService;
   targets: TargetsService;
+  exercises: ExerciseLibrary;
+  training: TrainingContextService;
+  workoutPlans: WorkoutPlanService;
+  workoutSessions: WorkoutSessionService;
+  workoutSchedule: WorkoutScheduleService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -118,6 +132,40 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
   health.onChange(async (userId) => {
     await targets.refresh(userId, 'health_update');
   });
+
+  const exercises = new ExerciseLibrary(Exercise);
+  const training = new TrainingContextService({ profiles, health, targets, users: User });
+  const transaction = adapters.transaction ?? mongooseTransaction;
+  const workoutPlans = new WorkoutPlanService({
+    model: WorkoutPlan,
+    library: exercises,
+    context: training,
+    transaction,
+  });
+  const workoutSessions = new WorkoutSessionService({
+    model: WorkoutSession,
+    records: PersonalRecord,
+    plans: WorkoutPlan,
+    library: exercises,
+    context: training,
+  });
+  const workoutSchedule = new WorkoutScheduleService({
+    plans: workoutPlans,
+    sessions: workoutSessions,
+    sessionModel: WorkoutSession,
+    library: exercises,
+    context: training,
+  });
+  // A newly onboarded user gets a starter plan built from their answers.
+  profiles.onChange(async (userId, change) => {
+    if (!change.completedNow) return;
+    try {
+      await workoutPlans.ensureStarterPlan(userId);
+    } catch (err) {
+      // Onboarding must not fail because of the plan; the app offers "create plan" instead.
+      logger.warn({ err, userId }, 'starter workout plan not created');
+    }
+  });
   // Withdrawing health consent erases health answers and every target computed from them.
   consents.onWithdraw('health_data_processing', async (userId) => {
     await health.deleteForUser(userId);
@@ -138,7 +186,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     outbox: adapters.outbox,
     throttle: adapters.throttle,
     google: adapters.google ?? new JoseGoogleVerifier(env.GOOGLE_OAUTH_CLIENT_IDS),
-    transaction: adapters.transaction ?? mongooseTransaction,
+    transaction,
     throttleKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'login-throttle'),
     codeTtlMinutes: DEFAULT_AUTH_CODE_CONFIG.ttlMinutes,
     logger,
@@ -151,6 +199,11 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     profiles,
     health,
     targets,
+    exercises,
+    training,
+    workoutPlans,
+    workoutSessions,
+    workoutSchedule,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

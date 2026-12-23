@@ -9,3 +9,4 @@ export * from './safety.js';
 export * from './targets.js';
 export * from './trend.js';
 export * from './vocab.js';
+export * from './workout/index.js';

@@ -58,6 +58,10 @@ Rules:
 
 Modules react to each other's changes through small hooks wired in `src/container.ts`: `profiles.onChange` and `health.onChange` recompute targets, and the `health_data_processing` withdrawal hook deletes health data and health-influenced targets.
 
+## Workouts
+
+`src/engine/workout/` holds the pure plan builder, validator, progression and session maths; `src/modules/workouts/` wires them to MongoDB and HTTP. The published exercise library is cached in memory for 60 s per process. Plans are validated on every read against the live profile. See [workouts.md](workouts.md) and [ADR 0006](adr/0006-deterministic-workout-plans-and-offline-sync.md).
+
 ## Errors
 
 `AppError(status, code, { detail, errors, headers })` and the `errors.*` helpers in `src/core/http/errors.ts`. Codes are part of the public API contract (see [api.md](api.md)).

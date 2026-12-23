@@ -26,7 +26,8 @@
     "migrate:create": "migrate-mongo create -f migrate-mongo-config.js",
     "openapi": "tsx scripts/generate-openapi.ts",
     "keys:generate": "tsx scripts/generate-keys.ts",
-    "docs:safety": "tsx scripts/generate-safety-doc.ts"
+    "docs:safety": "tsx scripts/generate-safety-doc.ts",
+    "content:exercises": "tsx --env-file-if-exists=.env scripts/import-exercises.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.3.0",

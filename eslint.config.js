@@ -36,7 +36,7 @@ export default tseslint.config(
   },
   {
     // The fitness engine is pure: no I/O, no app modules, no clock or randomness from outside.
-    files: ['src/engine/**/*.ts'],
+    files: ['src/engine/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -47,6 +47,39 @@ export default tseslint.config(
               message: 'The fitness engine must stay free of I/O.',
             },
             { group: ['../*'], message: 'The engine may only import other engine files.' },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='Math'][property.name='random']",
+          message: 'The engine must be deterministic.',
+        },
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'Pass the time in; the engine must be deterministic.',
+        },
+        {
+          selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+          message: 'Pass the time in; the engine must be deterministic.',
+        },
+      ],
+    },
+  },
+  {
+    // Engine sub-folders may import the engine root (`../`), but nothing outside it.
+    files: ['src/engine/*/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'mongoose', 'mongodb', 'express', 'ioredis', 'bullmq', 'pino*'],
+              message: 'The fitness engine must stay free of I/O.',
+            },
+            { group: ['../../*'], message: 'The engine may only import other engine files.' },
           ],
         },
       ],

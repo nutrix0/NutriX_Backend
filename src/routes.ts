@@ -16,6 +16,7 @@ import { registerTargetsOpenApi, targetsRouter } from './modules/targets/targets
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
 import type { SystemConfigService } from './modules/system/system-config.service.js';
 import { meRouter, registerMeOpenApi } from './modules/users/me.routes.js';
+import { registerWorkoutOpenApi, workoutRouter } from './modules/workouts/workout.routes.js';
 
 export interface V1Dependencies {
   systemConfig: SystemConfigService;
@@ -36,6 +37,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerProfileOpenApi(registry);
   registerHealthOpenApi(registry);
   registerTargetsOpenApi(registry);
+  registerWorkoutOpenApi(registry);
   return registry;
 }
 
@@ -71,6 +73,17 @@ export function buildV1Router(deps: V1Dependencies): Router {
     router.use(healthProfileRouter({ health: s.health, requireAuth: s.requireAuth }));
     router.use(
       targetsRouter({ targets: s.targets, requireAuth: s.requireAuth, limiter: deps.limiter }),
+    );
+    router.use(
+      workoutRouter({
+        library: s.exercises,
+        plans: s.workoutPlans,
+        sessions: s.workoutSessions,
+        schedule: s.workoutSchedule,
+        context: s.training,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+      }),
     );
   }
 

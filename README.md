@@ -3,9 +3,23 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 3 (fitness calculations, safety screening, targets) complete.** Phases 1 and 2 are below it.
+> **Status: Phase 4 (workouts) complete.** Phases 1–3 are below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 4
+
+| Area             | What exists                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exercise library | 168 exercises (`content/exercises.json`, en/hi names, Hinglish aliases, contraindication tags), validated import (`npm run content:exercises`), public SEO endpoints |
+| Plan builder     | Deterministic plans for any goal, level, home/gym, equipment, 1–7 days and 15–90 min, respecting screening and weekly volume targets; starter plan on onboarding     |
+| Validation       | One validator for template, custom and (later) AI plans; safety errors block saving, fit problems are warnings; plans re-validated on every read                     |
+| Plans API        | Active plan, history, custom plans, edits with `If-Match`/ETag, activation, safe exercise swaps                                                                      |
+| Logging          | Offline session sync (Idempotency-Key + ULID client ids, last edit wins), history, delete, exercise history with e1RM                                                |
+| Progress         | Personal records (weight, e1RM, volume, reps, time), deterministic overload suggestions, today's workout in the user's time zone, calendar, weekly volume per muscle |
+| Quality          | 236 tests; every goal × experience × location × days × minutes combination (3,528) yields a plan with no validation errors; 1,500 random screenings stay safe        |
+
+How it works: [docs/workouts.md](docs/workouts.md).
 
 ## What's in Phase 3
 
@@ -117,6 +131,7 @@ The compose stack uses its own local MongoDB; from `.env` it only reads the gene
 | `npm run openapi`                                                                  | Regenerate `docs/openapi.json` (CI fails if it's stale)      |
 | `npm run keys:generate`                                                            | Append missing dev keys to `.env` (never replaces existing)  |
 | `npm run docs:safety`                                                              | Regenerate `docs/safety-rules.md` from the engine            |
+| `npm run content:exercises` (`-- --check` to only validate)                        | Import `content/exercises.json` into the `.env` database     |
 
 To also run the Redis and SMTP integration tests locally:
 
@@ -186,6 +201,7 @@ How a module is structured, and the rules between modules, are in [docs/architec
 - [docs/auth.md](docs/auth.md): accounts, sessions, consent, onboarding and health data, with client integration notes
 - [docs/fitness-engine.md](docs/fitness-engine.md): calculations, safety screening and the targets API
 - [docs/safety-rules.md](docs/safety-rules.md): generated rule table and limits, for clinical review
+- [docs/workouts.md](docs/workouts.md): exercise library, plan builder, validator, progression and offline sync
 - [docs/architecture.md](docs/architecture.md): request lifecycle, module pattern, process roles
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
 - [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist

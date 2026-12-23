@@ -8,25 +8,11 @@ import {
   LOSS_GOALS,
   SEXES,
 } from '../../engine/vocab.js';
+import { EQUIPMENT, SESSION_MINUTES, WORKOUT_LOCATIONS } from '../../engine/workout/vocab.js';
 
 export { ACTIVITY_LEVELS, EXPERIENCE_LEVELS, GOALS } from '../../engine/vocab.js';
+export { EQUIPMENT, SESSION_MINUTES, WORKOUT_LOCATIONS } from '../../engine/workout/vocab.js';
 export const DAILY_ACTIVITY = ['desk', 'standing', 'manual_labour', 'mixed'] as const;
-export const WORKOUT_LOCATIONS = ['gym', 'home', 'both'] as const;
-export const SESSION_MINUTES = [15, 20, 30, 45, 60, 75, 90] as const;
-export const EQUIPMENT = [
-  'none',
-  'dumbbells',
-  'barbell',
-  'kettlebell',
-  'resistance_bands',
-  'pullup_bar',
-  'bench',
-  'yoga_mat',
-  'skipping_rope',
-  'treadmill',
-  'stationary_bike',
-  'full_gym',
-] as const;
 export const DIET_TYPES = ['vegetarian', 'eggetarian', 'non_vegetarian', 'vegan'] as const;
 export const ALLERGENS = [
   'milk',
