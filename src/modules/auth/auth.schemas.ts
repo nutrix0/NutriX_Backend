@@ -69,7 +69,7 @@ export const RegisterRequest = z
       dob: '1995-08-15',
       locale: 'en',
       timezone: 'Asia/Kolkata',
-      consents: { termsVersion: '2026-12-22-draft', privacyNoticeVersion: '2026-12-22-draft' },
+      consents: { termsVersion: '2026-12-22-draft', privacyNoticeVersion: '2026-12-24-draft' },
       device: { platform: 'web' },
     },
   });

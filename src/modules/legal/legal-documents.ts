@@ -10,7 +10,7 @@ export type LegalDocId = (typeof LEGAL_DOCS)[number];
  * consents record the version the user saw, and clients re-prompt when it changes.
  */
 export const LEGAL_VERSIONS: Record<LegalDocId, string> = {
-  'privacy-notice': '2026-12-22-draft',
+  'privacy-notice': '2026-12-24-draft',
   terms: '2026-12-22-draft',
   'health-disclaimer': '2026-12-22-draft',
 };
