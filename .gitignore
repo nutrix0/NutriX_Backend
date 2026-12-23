@@ -11,3 +11,6 @@ coverage/
 *.pem
 *.key
 service-account*.json
+
+# Live eval reports (may include model output)
+evals/results/

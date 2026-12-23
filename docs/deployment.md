@@ -7,7 +7,7 @@
 | Role          | Command                                                                              |
 | ------------- | ------------------------------------------------------------------------------------ |
 | API (default) | `node dist/server.js` (healthcheck: `GET /healthz`)                                  |
-| Worker        | `node dist/worker.js`                                                                |
+| Worker        | `node dist/worker.js` (email, heartbeat and `ai` plan-generation queues)             |
 | Migrations    | `node node_modules/migrate-mongo/bin/migrate-mongo.js up -f migrate-mongo-config.js` |
 
 ```bash
@@ -35,6 +35,23 @@ Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections a
 | OpenAPI       | on                           | on (`OPENAPI_ENABLED=true`) | off                                                  |
 | `TRUST_PROXY` | 0                            | proxy hops                  | proxy hops (e.g. Cloudflare + Caddy = 2)             |
 
+## AI configuration
+
+AI is off unless `ANTHROPIC_API_KEY` is set (API **and** worker). Paid service: Claude API, billed
+per token by Anthropic; see [ai.md](ai.md#cost-controls) for expected costs.
+
+| Variable              | Default             | Meaning                                                    |
+| --------------------- | ------------------- | ---------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`   | (unset)             | Unset or empty = AI disabled, standard plans only          |
+| `AI_MODEL_DEFAULT`    | `claude-haiku-5-5`  | Initial and repair attempts                                |
+| `AI_MODEL_ESCALATION` | `claude-sonnet-5-5` | Final attempt, with server-side refusal fallback           |
+| `AI_DAILY_BUDGET_USD` | `5`                 | Spend breaker per UTC day across all users (0 = AI paused) |
+| `AI_TIMEOUT_MS`       | `60000`             | Per request                                                |
+| `AI_MAX_RETRIES`      | `2`                 | SDK retries on connection errors, 429 and 5xx              |
+
+Set a monthly spend limit in the Claude Console as a second guard. The key goes in the secret
+manager, never in git or logs.
+
 ## Production checklist (current scope)
 
 - [ ] Dedicated MongoDB user per environment with `readWrite` on its database only (never `atlasAdmin`), password stored in the secret manager, Atlas IP access list restricted to the app hosts (not `0.0.0.0/0`).
@@ -43,6 +60,7 @@ Shutdown is graceful on `SIGTERM`: the HTTP server stops accepting connections a
 - [ ] `CORS_ORIGINS` lists only the production website and admin origins.
 - [ ] Load balancer health check → `/readyz`; container liveness → `/healthz`.
 - [ ] Logs shipped as JSON from stdout; alerts on `level >= error`.
+- [ ] If AI is enabled: key in the secret manager, Console spend limit set, `AI_DAILY_BUDGET_USD` chosen, live evals run and the baseline recorded.
 - [ ] Migrations applied (`migrate:status` shows nothing pending).
 - [ ] `JWT_PRIVATE_KEY` and `DATA_ENCRYPTION_MASTER_KEY` generated per environment, stored in the secret manager, never shared between environments. The master key is backed up: losing it makes encrypted health data unrecoverable.
 - [ ] `SMTP_URL` points to the chosen transactional email provider, with SPF, DKIM and DMARC set up for the `EMAIL_FROM` domain.

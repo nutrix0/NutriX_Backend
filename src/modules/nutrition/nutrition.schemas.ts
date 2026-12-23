@@ -1,3 +1,4 @@
+import { GenerationViewSchema } from '../../ai/generation/provenance.js';
 import { z } from 'zod';
 import { NUTRIENT_KEYS } from '../../engine/nutrition/nutrients.js';
 import { PLANNER_NOTES } from '../../engine/nutrition/planner.js';
@@ -206,6 +207,9 @@ export const MealPlanSchema = z
     version: z.number().int(),
     etag: z.string().describe('Send as If-Match when changing the plan'),
     plannerVersion: z.string(),
+    generation: GenerationViewSchema.nullable().describe(
+      'How an AI generation job made this plan; null for plans built on first use or regenerated',
+    ),
     stale: z
       .boolean()
       .describe('Your targets changed after this plan was built; regenerate to follow them'),

@@ -1,3 +1,4 @@
+import { generationFields, type PlanGeneration } from '../../ai/generation/provenance.js';
 import { Schema, model, type Model, type Types } from 'mongoose';
 import { GOALS, type Goal } from '../../engine/vocab.js';
 import {
@@ -70,6 +71,8 @@ const planSchema = new Schema(
       builderVersion: String,
       validatorVersion: String,
       notes: { type: [String], default: undefined },
+      // Set by AI generation jobs (see ai/generation/provenance.ts).
+      ...generationFields,
     },
     /** Bumped on every edit; the ETag. */
     version: { type: Number, required: true, default: 1 },
@@ -102,7 +105,11 @@ export interface WorkoutPlanDoc {
   days: (Omit<PlanDay, 'items'> & {
     items: (Omit<PlanDay['items'][number], 'exerciseId'> & { exerciseId: Types.ObjectId })[];
   })[];
-  generation?: { builderVersion?: string; validatorVersion?: string; notes?: string[] };
+  generation?: {
+    builderVersion?: string;
+    validatorVersion?: string;
+    notes?: string[];
+  } & Partial<PlanGeneration>;
   version: number;
   activatedAt?: Date;
   archivedAt?: Date;

@@ -1,3 +1,4 @@
+import { generationFields, type PlanGeneration } from '../../ai/generation/provenance.js';
 import { Schema, model, type Model, type Types } from 'mongoose';
 import type { Nutrients } from '../../engine/nutrition/nutrients.js';
 import type { PlannerNote } from '../../engine/nutrition/planner.js';
@@ -62,6 +63,11 @@ const mealPlanSchema = new Schema(
     targetsComputedAt: Date,
     notes: { type: [Schema.Types.Mixed], default: [] },
     plannerVersion: { type: String, required: true },
+    /** How the plan was made: set for AI generation jobs (AI or their template fallback). */
+    generation: {
+      type: new Schema({ ...generationFields, validatorVersion: String }, { _id: false }),
+      default: undefined,
+    },
     version: { type: Number, required: true, default: 1 },
     schemaVersion: { type: Number, required: true, default: 1 },
   },
@@ -101,6 +107,7 @@ export interface MealPlanDoc {
   targetsComputedAt?: Date;
   notes: PlannerNote[];
   plannerVersion: string;
+  generation?: PlanGeneration;
   version: number;
   createdAt: Date;
   updatedAt: Date;

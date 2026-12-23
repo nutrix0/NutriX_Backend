@@ -1,3 +1,5 @@
+import { RedisAiCounterStore } from './ai/counters.js';
+import { BullMqAiJobQueue } from './ai/generation/job-queue.js';
 import { createApp, SERVICE_NAME } from './app.js';
 import { buildServices } from './container.js';
 import { loadEnv } from './config/env.js';
@@ -31,12 +33,19 @@ const queueConnection = createRedis(env.REDIS_URL, logger, {
   forQueue: true,
 });
 const emailQueue = createQueue(QueueName.email, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
+const aiQueue = createQueue(QueueName.ai, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
 
 const services = buildServices(env, logger, {
   revocations: new RedisRevocationList(redis, env.REDIS_KEY_PREFIX),
   throttle: new RedisLoginThrottle(redis, env.REDIS_KEY_PREFIX),
   outbox: new QueueEmailOutbox(emailQueue),
+  aiCounters: new RedisAiCounterStore(redis),
+  aiJobs: new BullMqAiJobQueue(aiQueue),
 });
+logger.info(
+  { ai: services.ai.configured ? 'enabled' : 'disabled (no ANTHROPIC_API_KEY)' },
+  'ai provider',
+);
 
 const app = createApp({
   env,
@@ -84,7 +93,10 @@ registerShutdown(
           server.closeIdleConnections();
         }),
     },
-    { name: 'queues', run: () => emailQueue.close() },
+    {
+      name: 'queues',
+      run: () => Promise.all([emailQueue.close(), aiQueue.close()]).then(() => undefined),
+    },
     {
       name: 'redis',
       run: () =>

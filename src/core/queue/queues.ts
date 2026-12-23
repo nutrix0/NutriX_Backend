@@ -6,6 +6,8 @@ export const QueueName = {
   system: 'system',
   /** Transactional email (verification and reset codes, security notices). */
   email: 'email',
+  /** AI plan generation (meal and workout plans). */
+  ai: 'ai',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

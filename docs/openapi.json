@@ -188,6 +188,7 @@
               "IDEMPOTENCY_KEY_REUSED",
               "IDEMPOTENCY_IN_PROGRESS",
               "RATE_LIMITED",
+              "AI_QUOTA_EXCEEDED",
               "SERVICE_UNAVAILABLE",
               "INTERNAL"
             ]
@@ -4385,6 +4386,66 @@
               "ai_adjusted"
             ]
           },
+          "generation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "template"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "promptVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fallbackReason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ai_unavailable",
+                  "budget_exhausted",
+                  "screening_no_ai",
+                  "refused",
+                  "provider_error",
+                  "validation_failed",
+                  null
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "model",
+              "promptVersion",
+              "fallbackReason",
+              "attempts",
+              "jobId"
+            ],
+            "description": "How an AI generation job made this plan; null for template, starter and custom plans"
+          },
           "name": {
             "type": "string"
           },
@@ -4723,6 +4784,7 @@
           "id",
           "status",
           "source",
+          "generation",
           "name",
           "goal",
           "split",
@@ -8091,6 +8153,66 @@
           "plannerVersion": {
             "type": "string"
           },
+          "generation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "template"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "promptVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fallbackReason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ai_unavailable",
+                  "budget_exhausted",
+                  "screening_no_ai",
+                  "refused",
+                  "provider_error",
+                  "validation_failed",
+                  null
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "model",
+              "promptVersion",
+              "fallbackReason",
+              "attempts",
+              "jobId"
+            ],
+            "description": "How an AI generation job made this plan; null for plans built on first use or regenerated"
+          },
           "stale": {
             "type": "boolean",
             "description": "Your targets changed after this plan was built; regenerate to follow them"
@@ -8462,6 +8584,7 @@
           "version",
           "etag",
           "plannerVersion",
+          "generation",
           "stale",
           "display",
           "targets",
@@ -10581,6 +10704,268 @@
           "targets",
           "days"
         ]
+      },
+      "AiStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether AI features can be used right now"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "not_configured",
+              "budget_exhausted",
+              null
+            ],
+            "description": "Why AI is off: not_configured (no provider key on the server) or budget_exhausted (daily spend cap reached; resets at midnight UTC)"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "premium"
+            ]
+          },
+          "quotas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiQuota"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "reason",
+          "tier",
+          "quotas"
+        ],
+        "example": {
+          "enabled": false,
+          "reason": "not_configured",
+          "tier": "free",
+          "quotas": [
+            {
+              "feature": "coach_chat",
+              "period": "day",
+              "limit": 10,
+              "used": 0,
+              "remaining": 10,
+              "resetAt": "2026-12-24T00:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "AiQuota": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "enum": [
+              "meal_plan",
+              "workout_plan",
+              "coach_chat"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "used": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "resetAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the next window (UTC)"
+          }
+        },
+        "required": [
+          "feature",
+          "period",
+          "limit",
+          "used",
+          "remaining",
+          "resetAt"
+        ]
+      },
+      "AiJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "meal_plan",
+              "workout_plan"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "preparing",
+              "generating",
+              "repairing",
+              "escalating",
+              "saving",
+              "done"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "planId": {
+                "type": "string",
+                "description": "The new active plan (GET /v1/meal-plans/{id} or /v1/workout-plans/{id})"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "template"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "promptVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fallbackReason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ai_unavailable",
+                  "budget_exhausted",
+                  "screening_no_ai",
+                  "refused",
+                  "provider_error",
+                  "validation_failed",
+                  null
+                ],
+                "description": "Set when the standard (template) plan was used instead of an AI plan; show it to the user"
+              },
+              "attempts": {
+                "type": "integer",
+                "description": "Model calls made"
+              }
+            },
+            "required": [
+              "planId",
+              "mode",
+              "model",
+              "promptVersion",
+              "fallbackReason",
+              "attempts"
+            ]
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "stage",
+          "progress",
+          "result",
+          "error",
+          "createdAt",
+          "updatedAt",
+          "finishedAt"
+        ],
+        "example": {
+          "id": "6763f1c2a1b2c3d4e5f60718",
+          "kind": "meal_plan",
+          "status": "succeeded",
+          "stage": "done",
+          "progress": 100,
+          "result": {
+            "planId": "6763f1c2a1b2c3d4e5f60719",
+            "mode": "template",
+            "model": null,
+            "promptVersion": null,
+            "fallbackReason": "ai_unavailable",
+            "attempts": 0
+          },
+          "error": null,
+          "createdAt": "2026-12-23T10:00:00.000Z",
+          "updatedAt": "2026-12-23T10:00:00.400Z",
+          "finishedAt": "2026-12-23T10:00:00.400Z"
+        }
       }
     },
     "parameters": {}
@@ -16082,6 +16467,317 @@
           },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai/status": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether AI is available, and your AI allowances",
+        "responses": {
+          "200": {
+            "description": "AI status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai/jobs/{id}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Status and result of a plan generation job",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJob"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/generate": {
+      "post": {
+        "tags": [
+          "AI",
+          "Meal plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Generate this week's meal plan with AI (asynchronous job)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "description": "Retries with the same key replay the first response (the job as first created)"
+            },
+            "required": true,
+            "description": "Retries with the same key replay the first response (the job as first created)",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Meal plan job accepted. Poll GET /v1/ai/jobs/{id} until status is succeeded or failed. When AI is unavailable the job is already succeeded with the standard plan (result.fallbackReason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED: ai_processing consent not granted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE or IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "AI_QUOTA_EXCEEDED (Retry-After and AI-Quota-Reset headers) or RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workout-plans/generate": {
+      "post": {
+        "tags": [
+          "AI",
+          "Workout plans"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Generate a workout plan with AI (asynchronous job)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "description": "Retries with the same key replay the first response (the job as first created)"
+            },
+            "required": true,
+            "description": "Retries with the same key replay the first response (the job as first created)",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Workout plan job accepted. Poll GET /v1/ai/jobs/{id} until status is succeeded or failed. When AI is unavailable the job is already succeeded with the standard plan (result.fallbackReason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED: ai_processing consent not granted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ONBOARDING_INCOMPLETE or IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "AI_QUOTA_EXCEEDED (Retry-After and AI-Quota-Reset headers) or RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -1,4 +1,8 @@
 import type { Redis } from 'ioredis';
+import { AiBudget } from '../../src/ai/budget.js';
+import { RedisAiCounterStore } from '../../src/ai/counters.js';
+import { AI_GENERATE_JOB_NAME, BullMqAiJobQueue } from '../../src/ai/generation/job-queue.js';
+import { AiQuotaService } from '../../src/ai/quota.js';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { redisRateLimitStore } from '../../src/core/middleware/rate-limit.js';
@@ -128,6 +132,39 @@ describe.skipIf(!url)('redis integration (set TEST_REDIS_URL to run)', () => {
     const [job] = await queue.getJobs(['waiting']);
     expect(job?.name).toBe(EMAIL_JOB_NAME);
     expect(job?.opts.removeOnComplete).toBe(true);
+    await queue.obliterate({ force: true });
+    await queue.close();
+  });
+
+  it('AI quota and spend counters are atomic, shared and expire after their window', async () => {
+    const store = new RedisAiCounterStore(redis);
+    const now = new Date('2026-12-23T10:00:00Z');
+    const quota = new AiQuotaService({ store, prefix, now: () => now });
+    const results = await Promise.allSettled(
+      Array.from({ length: 15 }, () => quota.consume('u1', 'coach_chat')),
+    );
+    // Free tier: exactly 10 of 15 concurrent chats are allowed.
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
+    const key = `${prefix}:ai:quota:u1:chat:2026-12-23`;
+    expect(await redis.get(key)).toBe('10');
+    expect(await redis.pexpiretime(key)).toBe(Date.parse('2026-12-25T00:00:00Z'));
+
+    const budget = new AiBudget({ store, prefix, dailyBudgetUsd: 0.001, now: () => now });
+    await budget.add(600);
+    expect(await budget.exhausted()).toBe(false);
+    await budget.add(400);
+    expect(await budget.exhausted()).toBe(true);
+  });
+
+  it('queues AI generation jobs by id only, deduplicated by job id', async () => {
+    const queue = createQueue(QueueName.ai, queueConn, queuePrefix(prefix));
+    const aiQueue = new BullMqAiJobQueue(queue);
+    await aiQueue.enqueue('6763f1c2a1b2c3d4e5f60718');
+    await aiQueue.enqueue('6763f1c2a1b2c3d4e5f60718');
+    const jobs = await queue.getJobs(['waiting']);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.name).toBe(AI_GENERATE_JOB_NAME);
+    expect(jobs[0]?.data).toEqual({ jobId: '6763f1c2a1b2c3d4e5f60718' });
     await queue.obliterate({ force: true });
     await queue.close();
   });

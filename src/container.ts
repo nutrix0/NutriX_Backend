@@ -1,5 +1,16 @@
 import type { Request } from 'express';
 import mongoose from 'mongoose';
+import { AiService } from './ai/ai.service.js';
+import { AiBudget } from './ai/budget.js';
+import { ClaudeProvider } from './ai/claude.provider.js';
+import type { AiCounterStore } from './ai/counters.js';
+import { DisabledProvider } from './ai/disabled.provider.js';
+import { AiJob } from './ai/generation/ai-job.model.js';
+import type { AiJobQueue } from './ai/generation/job-queue.js';
+import { PlanGenerationService } from './ai/generation/plan-generation.service.js';
+import { AiQuotaService } from './ai/quota.js';
+import type { AiProvider } from './ai/types.js';
+import { AiUsage } from './ai/usage.model.js';
 import type { Env } from './config/env.js';
 import { LocalKeyWrapper } from './core/crypto/envelope.js';
 import { deriveKey } from './core/crypto/keys.js';
@@ -62,6 +73,13 @@ export type ServicesEnv = Pick<
   | 'PASSWORD_HASH_TIME_COST'
   | 'GOOGLE_OAUTH_CLIENT_IDS'
   | 'AUTH_REGISTER_LIMIT_PER_HOUR'
+  | 'REDIS_KEY_PREFIX'
+  | 'ANTHROPIC_API_KEY'
+  | 'AI_MODEL_DEFAULT'
+  | 'AI_MODEL_ESCALATION'
+  | 'AI_DAILY_BUDGET_USD'
+  | 'AI_TIMEOUT_MS'
+  | 'AI_MAX_RETRIES'
 >;
 
 /** Things that talk to Redis, queues or the network; swapped for in-memory fakes in tests. */
@@ -71,6 +89,12 @@ export interface Adapters {
   outbox: EmailOutbox;
   google?: GoogleIdTokenVerifier;
   transaction?: TransactionRunner;
+  /** Quota and spend counters (Redis in production). */
+  aiCounters: AiCounterStore;
+  /** Overrides the provider built from ANTHROPIC_API_KEY (tests use a scripted one). */
+  aiProvider?: AiProvider;
+  /** Where generation jobs go (BullMQ in production). Default: run in this process. */
+  aiJobs?: AiJobQueue;
 }
 
 export interface Services {
@@ -89,6 +113,9 @@ export interface Services {
   diet: DietContextService;
   mealPlans: MealPlanService;
   foodLogs: FoodLogService;
+  ai: AiService;
+  aiQuota: AiQuotaService;
+  planGeneration: PlanGenerationService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -211,6 +238,50 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     await targets.purgeHealthInfluenced(userId);
   });
 
+  // ----- AI (Phase 6): disabled unless an API key is configured --------------------------
+  const aiProvider =
+    adapters.aiProvider ??
+    (env.ANTHROPIC_API_KEY
+      ? new ClaudeProvider({
+          apiKey: env.ANTHROPIC_API_KEY,
+          timeoutMs: env.AI_TIMEOUT_MS,
+          maxRetries: env.AI_MAX_RETRIES,
+        })
+      : new DisabledProvider());
+  const ai = new AiService({
+    provider: aiProvider,
+    budget: new AiBudget({
+      store: adapters.aiCounters,
+      prefix: env.REDIS_KEY_PREFIX,
+      dailyBudgetUsd: env.AI_DAILY_BUDGET_USD,
+    }),
+    ledger: AiUsage,
+    logger,
+  });
+  const aiQuota = new AiQuotaService({ store: adapters.aiCounters, prefix: env.REDIS_KEY_PREFIX });
+  const inProcessJobs: AiJobQueue = {
+    enqueue: (jobId) => {
+      setImmediate(() => {
+        void planGeneration.run(jobId);
+      });
+      return Promise.resolve();
+    },
+  };
+  const planGeneration: PlanGenerationService = new PlanGenerationService({
+    jobs: AiJob,
+    ai,
+    quota: aiQuota,
+    consents,
+    mealPlans,
+    workoutPlans,
+    diet,
+    training,
+    exercises,
+    queue: adapters.aiJobs ?? inProcessJobs,
+    models: { default: env.AI_MODEL_DEFAULT, escalation: env.AI_MODEL_ESCALATION },
+    logger,
+  });
+
   const auth = new AuthService({
     users: User,
     hasher: new PasswordHasher({
@@ -247,6 +318,9 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     diet,
     mealPlans,
     foodLogs,
+    ai,
+    aiQuota,
+    planGeneration,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

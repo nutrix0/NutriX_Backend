@@ -89,6 +89,22 @@ const EnvSchema = z.object({
     .string({ error: 'SMTP_URL is required' })
     .regex(/^smtps?:\/\//, 'must start with smtp:// or smtps://'),
   EMAIL_FROM: z.string().min(3).default('NutriX <no-reply@nutrix.local>'),
+
+  /**
+   * Anthropic API key. Unset or empty = AI disabled: plan generation uses the deterministic
+   * builders and chat reports "unavailable". Never log or commit it.
+   */
+  ANTHROPIC_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined)),
+  AI_MODEL_DEFAULT: z.string().min(1).default('claude-haiku-5-5'),
+  /** One escalation attempt when the default model's plan fails validation. */
+  AI_MODEL_ESCALATION: z.string().min(1).default('claude-sonnet-5-5'),
+  /** Global spend circuit breaker, USD per UTC day. 0 stops all AI calls. */
+  AI_DAILY_BUDGET_USD: z.coerce.number().min(0).max(10_000).default(5),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
 });
 
 type ParsedEnv = z.infer<typeof EnvSchema>;

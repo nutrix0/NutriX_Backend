@@ -1,3 +1,4 @@
+import { GenerationViewSchema } from '../../ai/generation/provenance.js';
 import { z } from 'zod';
 import { GOALS } from '../../engine/vocab.js';
 import { BUILDER_NOTES } from '../../engine/workout/builder.js';
@@ -148,6 +149,9 @@ export const PlanSchema = z
     id: z.string(),
     status: z.enum(PLAN_STATUSES),
     source: z.enum(PLAN_SOURCES),
+    generation: GenerationViewSchema.nullable().describe(
+      'How an AI generation job made this plan; null for template, starter and custom plans',
+    ),
     name: z.string(),
     goal: z.enum(GOALS),
     split: z.enum([...SPLITS, 'custom']),

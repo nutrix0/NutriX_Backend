@@ -11,3 +11,4 @@ export * from './trend.js';
 export * from './vocab.js';
 export * from './workout/index.js';
 export * from './nutrition/index.js';
+export * from './ai/index.js';

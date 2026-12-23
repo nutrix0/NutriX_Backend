@@ -92,7 +92,18 @@ export interface PlannerInput {
   seed: string;
   /** Weekdays (0 = Sunday) with a workout; snacks then prefer pre/post-workout dishes. */
   trainingWeekdays?: readonly number[];
+  /**
+   * Preferred item ids per meal, keyed by `pickKey(localDate, slot)` (e.g. chosen by the AI).
+   * Picks only raise an item's score: safety filters, variety rules and portion fitting still
+   * apply, so an unsafe or ill-fitting pick is never used.
+   */
+  picks?: Readonly<Record<string, readonly string[]>>;
 }
+
+/** Score bonus for a picked item; larger than every other scoring term combined. */
+export const PICK_BOOST = 20;
+
+export const pickKey = (localDate: string, slot: MealSlot) => `${localDate}|${slot}`;
 
 // ---------------------------------------------------------------------------------------------
 // Helpers shared with swap.ts and validator.ts
@@ -236,7 +247,7 @@ interface Usage {
 }
 
 /** Staples (roti, rice), sides and plain foods are everyday items; variety rules apply to dishes. */
-const varietyApplies = (item: LibraryItem) =>
+export const varietyApplies = (item: LibraryItem) =>
   item.kind === 'recipe' &&
   (item.role === 'main' || item.role === 'complete' || item.role === 'snack');
 
@@ -300,6 +311,7 @@ class Selector {
 
   score(item: LibraryItem, localDate: string, slot: MealSlot, training: boolean): number {
     let score = hashUnit(`${this.input.seed}|${localDate}|${slot}|${item.slug}`) * 2;
+    if (this.input.picks?.[pickKey(localDate, slot)]?.includes(item.id)) score += PICK_BOOST;
     const cuisines = this.input.profile.cuisines;
     if (item.kind === 'recipe') {
       if (cuisines.length && item.cuisines.some((c) => cuisines.includes(c))) score += 3;

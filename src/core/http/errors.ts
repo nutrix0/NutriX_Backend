@@ -35,6 +35,7 @@ export const ErrorCode = {
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
   IDEMPOTENCY_IN_PROGRESS: 'IDEMPOTENCY_IN_PROGRESS',
   RATE_LIMITED: 'RATE_LIMITED',
+  AI_QUOTA_EXCEEDED: 'AI_QUOTA_EXCEEDED',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL: 'INTERNAL',
 } as const;
@@ -90,6 +91,7 @@ const DEFAULT_TITLES: Record<ErrorCode, string> = {
   IDEMPOTENCY_KEY_REUSED: 'Idempotency-Key reused with a different request',
   IDEMPOTENCY_IN_PROGRESS: 'A request with this Idempotency-Key is still running',
   RATE_LIMITED: 'Too many requests',
+  AI_QUOTA_EXCEEDED: 'AI allowance used up',
   SERVICE_UNAVAILABLE: 'Service temporarily unavailable',
   INTERNAL: 'Internal server error',
 };

@@ -3,9 +3,22 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 5 (nutrition) complete.** Phases 1–4 are below it.
+> **Status: Phase 6 (AI layer) built; AI is disabled until an `ANTHROPIC_API_KEY` is configured.**
+> Without a key every AI endpoint works and returns the standard plan. Phases 1–5 are below it.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 6
+
+| Area           | What exists                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Provider layer | `AiProvider` with a Claude adapter (structured output, prompt caching, refusals, server-side fallback, streaming) and a disabled provider when no key is set                         |
+| Plan jobs      | `POST /v1/meal-plans/generate` and `/v1/workout-plans/generate` → BullMQ job; model picks from a safe catalogue, engine builds, validator gates; repair → escalation → standard plan |
+| Cost controls  | Per-tier quotas on Redis (429 `AI_QUOTA_EXCEEDED`), daily budget breaker, `ai_usage` ledger of every call, `GET /v1/ai/status`                                                       |
+| Safety         | Deterministic chat pre-screen (self-harm, severe symptoms, pregnancy warning signs, eating disorders, drug misuse; en/hi/Hinglish) with fixed helpline responses                     |
+| Quality        | Tests use a scripted provider and a fake `fetch`: no key, no network, no cost. Live evals are opt-in (`RUN_LIVE_EVALS=1 npm run evals`)                                              |
+
+How it works and how to turn it on: [docs/ai.md](docs/ai.md).
 
 ## What's in Phase 5
 

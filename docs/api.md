@@ -34,44 +34,45 @@ All errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem detail
 
 Switch on `code`, never on `title` or `detail`.
 
-| Code                            | Status | When                                                                                     |
-| ------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`             | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`) |
-| `MALFORMED_JSON`                | 400    | Body isn't valid JSON                                                                    |
-| `UNAUTHORIZED`                  | 401    | No access token sent (`WWW-Authenticate: Bearer`)                                        |
-| `TOKEN_EXPIRED`                 | 401    | Access token expired: refresh, then retry once                                           |
-| `INVALID_TOKEN`                 | 401    | Access token invalid or its session was revoked: sign in again                           |
-| `INVALID_REFRESH_TOKEN`         | 401    | Refresh token unknown, expired, revoked or reused: sign in again                         |
-| `INVALID_CREDENTIALS`           | 401    | Wrong email or password (also 400 for a wrong current password on change)                |
-| `INVALID_CODE`                  | 400    | Emailed code wrong, expired, used, or out of attempts                                    |
-| `FORBIDDEN`                     | 403    | Authenticated but not allowed (missing permission, suspended account)                    |
-| `AGE_RESTRICTED`                | 403    | Under 18                                                                                 |
-| `CONSENT_REQUIRED`              | 403    | The feature needs a consent the user hasn't granted (`detail` names it)                  |
-| `FEATURE_DISABLED`              | 404    | Feature not configured on this server (e.g. Google Sign-In)                              |
-| `EMAIL_ALREADY_REGISTERED`      | 409    | An account with this email exists                                                        |
-| `NOTICE_VERSION_MISMATCH`       | 409    | The terms/privacy notice version sent isn't current: re-show the document                |
-| `CONSENT_NOT_WITHDRAWABLE`      | 409    | `terms` / `privacy_notice` can only end by deleting the account                          |
-| `ONBOARDING_INCOMPLETE`         | 409    | Required onboarding steps missing (`errors` lists them)                                  |
-| `MEAL_PLAN_INVALID`             | 422    | A meal plan edit breaks a safety rule or isn't an offered alternative (`errors[].code`)  |
-| `NUTRITION_LIBRARY_UNAVAILABLE` | 503    | The food library isn't imported on this server yet; retry later                          |
-| `TOO_MANY_ATTEMPTS`             | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`     |
-| `NOT_FOUND`                     | 404    | Resource doesn't exist (or isn't yours)                                                  |
-| `ROUTE_NOT_FOUND`               | 404    | No such endpoint                                                                         |
-| `CONFLICT`                      | 409    | State conflict (e.g. duplicate)                                                          |
-| `PAYLOAD_TOO_LARGE`             | 413    | Body over the limit                                                                      |
-| `UNSUPPORTED_MEDIA_TYPE`        | 415    | Unsupported body encoding/charset                                                        |
-| `RATE_LIMITED`                  | 429    | Too many requests; honour `Retry-After` (seconds)                                        |
-| `INTERNAL`                      | 500    | Unexpected server error (quote `requestId` to support)                                   |
-| `SERVICE_UNAVAILABLE`           | 503    | A dependency is temporarily down; retry with backoff                                     |
+| Code                            | Status | When                                                                                                                                                  |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`             | 400    | Body, query or params failed validation (`errors[]` lists each field as `location.path`)                                                              |
+| `MALFORMED_JSON`                | 400    | Body isn't valid JSON                                                                                                                                 |
+| `UNAUTHORIZED`                  | 401    | No access token sent (`WWW-Authenticate: Bearer`)                                                                                                     |
+| `TOKEN_EXPIRED`                 | 401    | Access token expired: refresh, then retry once                                                                                                        |
+| `INVALID_TOKEN`                 | 401    | Access token invalid or its session was revoked: sign in again                                                                                        |
+| `INVALID_REFRESH_TOKEN`         | 401    | Refresh token unknown, expired, revoked or reused: sign in again                                                                                      |
+| `INVALID_CREDENTIALS`           | 401    | Wrong email or password (also 400 for a wrong current password on change)                                                                             |
+| `INVALID_CODE`                  | 400    | Emailed code wrong, expired, used, or out of attempts                                                                                                 |
+| `FORBIDDEN`                     | 403    | Authenticated but not allowed (missing permission, suspended account)                                                                                 |
+| `AGE_RESTRICTED`                | 403    | Under 18                                                                                                                                              |
+| `CONSENT_REQUIRED`              | 403    | The feature needs a consent the user hasn't granted (`detail` names it)                                                                               |
+| `FEATURE_DISABLED`              | 404    | Feature not configured on this server (e.g. Google Sign-In)                                                                                           |
+| `EMAIL_ALREADY_REGISTERED`      | 409    | An account with this email exists                                                                                                                     |
+| `NOTICE_VERSION_MISMATCH`       | 409    | The terms/privacy notice version sent isn't current: re-show the document                                                                             |
+| `CONSENT_NOT_WITHDRAWABLE`      | 409    | `terms` / `privacy_notice` can only end by deleting the account                                                                                       |
+| `ONBOARDING_INCOMPLETE`         | 409    | Required onboarding steps missing (`errors` lists them)                                                                                               |
+| `MEAL_PLAN_INVALID`             | 422    | A meal plan edit breaks a safety rule or isn't an offered alternative (`errors[].code`)                                                               |
+| `NUTRITION_LIBRARY_UNAVAILABLE` | 503    | The food library isn't imported on this server yet; retry later                                                                                       |
+| `AI_QUOTA_EXCEEDED`             | 429    | The AI allowance for this window is used up; `Retry-After` and `AI-Quota-Reset` (ISO time) say when it resets. The standard plan endpoints still work |
+| `TOO_MANY_ATTEMPTS`             | 429    | Account locked after failed logins, or code requested too soon; honour `Retry-After`                                                                  |
+| `NOT_FOUND`                     | 404    | Resource doesn't exist (or isn't yours)                                                                                                               |
+| `ROUTE_NOT_FOUND`               | 404    | No such endpoint                                                                                                                                      |
+| `CONFLICT`                      | 409    | State conflict (e.g. duplicate)                                                                                                                       |
+| `PAYLOAD_TOO_LARGE`             | 413    | Body over the limit                                                                                                                                   |
+| `UNSUPPORTED_MEDIA_TYPE`        | 415    | Unsupported body encoding/charset                                                                                                                     |
+| `RATE_LIMITED`                  | 429    | Too many requests; honour `Retry-After` (seconds)                                                                                                     |
+| `INTERNAL`                      | 500    | Unexpected server error (quote `requestId` to support)                                                                                                |
+| `SERVICE_UNAVAILABLE`           | 503    | A dependency is temporarily down; retry with backoff                                                                                                  |
 
 ## Idempotency and concurrency
 
-- `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is **required** on `POST /v1/workout-sessions/sync` and will be on payments and AI jobs. The first successful response is replayed for 24 h (`Idempotent-Replayed: true`); the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; while the first request runs, retries get `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After`.
+- `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is **required** on `POST /v1/workout-sessions/sync`, `POST /v1/nutrition/sync`, `POST /v1/meal-plans/generate` and `POST /v1/workout-plans/generate` (and will be on payments). The first successful response is replayed for 24 h (`Idempotent-Replayed: true`); the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; while the first request runs, retries get `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After`.
 - Plans return an `ETag`; `PATCH` needs `If-Match` (`428 PRECONDITION_REQUIRED` without it, `412 PRECONDITION_FAILED` if the plan changed).
 
 ## Rate limits
 
-A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI limits arrive with AI features. `/healthz` and `/readyz` are not limited.
+A global per-IP limit (`RATE_LIMIT_GLOBAL_PER_MIN`, default 300/min). Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A `429` includes `Retry-After`. Auth routes have stricter limits of their own (see [auth.md](auth.md#abuse-protection)); AI generation is limited to 10 requests/min, on top of the per-user AI quotas in [ai.md](ai.md#quotas). `/healthz` and `/readyz` are not limited.
 
 ## Authentication
 
@@ -126,10 +127,15 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | POST               | `/v1/meal-plans/regenerate`                                                              | bearer           | Fresh plan for this week                                                                       |
 | GET                | `/v1/meal-plans/{id}/shopping-list`                                                      | bearer           | Ingredients for the plan or a date range                                                       |
 | GET / POST / PATCH | `/v1/meal-plans/{id}/days/{date}/meals/{slot}/items/{index}` · `/alternatives` · `/swap` | bearer           | Alternatives, swap, portion (`If-Match` required to change)                                    |
+| GET                | `/v1/ai/status`                                                                          | bearer           | Whether AI is on (`reason`: `not_configured`, `budget_exhausted`), tier, quotas used           |
+| POST               | `/v1/meal-plans/generate` · `/v1/workout-plans/generate`                                 | bearer + key     | AI plan job (`202`, `Location`); needs `ai_processing` consent; standard plan if AI is off     |
+| GET                | `/v1/ai/jobs/{id}`                                                                       | bearer           | Job status, stage, progress and result (`planId`, `mode`, `fallbackReason`)                    |
 | POST               | `/v1/nutrition/sync`                                                                     | bearer + key     | Offline food and water upload; `Idempotency-Key` required                                      |
 | POST               | `/v1/nutrition/log-planned-meal`                                                         | bearer           | Log a planned meal (idempotent by `clientId`)                                                  |
 | GET                | `/v1/nutrition/day` · `recent` · `history`                                               | bearer           | Day summary, most-logged items, daily totals                                                   |
 | DELETE             | `/v1/nutrition/entries/{id}` · `/water/{id}`                                             | bearer           | Delete a logged entry                                                                          |
+
+Meal and workout plans include `generation`: `null` for plans built directly, otherwise the job's provenance (`mode` `ai` or `template`, `model`, `promptVersion`, `attempts`, `fallbackReason`, `jobId`). Show "standard plan" when `mode` is `template`.
 
 `/v1/config/app` values live in the `system_config` collection (keys `app.android.minVersion`, `app.android.latestVersion`, `app.maintenance`). They'll be editable from the admin dashboard in Phase 10. Until then, update them in MongoDB. Invalid values are ignored in favour of safe defaults.
 

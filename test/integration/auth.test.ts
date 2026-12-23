@@ -23,6 +23,7 @@ import {
   MemoryRevocationList,
   testServicesEnv,
 } from '../helpers/auth-fixtures.js';
+import { MemoryAiCounterStore } from '../support/ai.js';
 import { buildTestApp, silentLogger } from '../helpers/fixtures.js';
 
 interface Migration {
@@ -87,6 +88,7 @@ beforeEach(async () => {
     throttle: new MemoryLoginThrottle(),
     outbox,
     google: google.verifier,
+    aiCounters: new MemoryAiCounterStore(),
   });
   app = buildTestApp({ services, env: { BODY_LIMIT: '100kb' } });
 });

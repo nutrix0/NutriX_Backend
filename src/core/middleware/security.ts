@@ -34,6 +34,7 @@ export function corsPolicy(allowedOrigins: readonly string[]) {
       'ETag',
       'Retry-After',
       'Idempotent-Replayed',
+      'AI-Quota-Reset',
       'RateLimit-Limit',
       'RateLimit-Remaining',
       'RateLimit-Reset',

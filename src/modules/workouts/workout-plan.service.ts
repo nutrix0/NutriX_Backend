@@ -1,3 +1,4 @@
+import { generationView, type PlanGeneration } from '../../ai/generation/provenance.js';
 import { Types } from 'mongoose';
 import { AppError, ErrorCode, errors } from '../../core/http/errors.js';
 import { localize, type Locale } from '../../core/http/locale.js';
@@ -7,6 +8,7 @@ import {
   buildPlan,
   incrementKg,
   type BuilderNote,
+  type BuildResult,
 } from '../../engine/workout/builder.js';
 import type { ExerciseInfo } from '../../engine/workout/exercise.js';
 import {
@@ -121,6 +123,23 @@ export class WorkoutPlanService {
     return this.view(doc, locale, ctx);
   }
 
+  /** Saves a plan made by an AI generation job (model picks or its template fallback). */
+  async saveGenerated(
+    userId: string,
+    ctx: TrainingContext,
+    built: BuildResult,
+    generation: PlanGeneration,
+  ): Promise<WorkoutPlanDoc> {
+    return this.insertActive(
+      userId,
+      ctx,
+      built.plan,
+      generation.mode === 'ai' ? 'ai' : 'template',
+      built.notes,
+      generation,
+    );
+  }
+
   /** Gives a newly onboarded user a starter plan, unless they already have one. */
   async ensureStarterPlan(userId: string): Promise<boolean> {
     const existing = await this.deps.model.exists({ userId: new Types.ObjectId(userId) });
@@ -135,6 +154,7 @@ export class WorkoutPlanService {
     plan: PlanBody,
     source: PlanSource,
     notes: BuilderNote[] = [],
+    generation?: PlanGeneration,
   ): Promise<WorkoutPlanDoc> {
     const now = this.now();
     const uid = new Types.ObjectId(userId);
@@ -161,6 +181,7 @@ export class WorkoutPlanService {
               builderVersion: BUILDER_VERSION,
               validatorVersion: VALIDATOR_VERSION,
               notes,
+              ...generation,
             },
             version: 1,
             activatedAt: now,
@@ -507,6 +528,7 @@ export class WorkoutPlanService {
       id: plan._id.toHexString(),
       status: plan.status,
       source: plan.source,
+      generation: generationView(plan.generation),
       name: localize(plan.name, locale),
       goal: plan.goal,
       split: plan.split,

@@ -30,9 +30,11 @@
     "content:exercises": "tsx --env-file-if-exists=.env scripts/import-exercises.ts",
     "content:nutrition": "tsx --env-file-if-exists=.env scripts/import-nutrition.ts",
     "content:foods:build": "tsx scripts/build-foods.ts",
-    "content:nutrition:check": "tsx scripts/check-nutrition.ts"
+    "content:nutrition:check": "tsx scripts/check-nutrition.ts",
+    "evals": "vitest run --config vitest.evals.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@asteasolutions/zod-to-openapi": "^9.3.0",
     "@node-rs/argon2": "^2.2.2",
     "bullmq": "^6.9.0",

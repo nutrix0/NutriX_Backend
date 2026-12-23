@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { generationView, type PlanGeneration } from '../../ai/generation/provenance.js';
 import { AppError, ErrorCode, errors } from '../../core/http/errors.js';
 import { localize, type Locale } from '../../core/http/locale.js';
 import type { Logger } from '../../core/logger.js';
@@ -6,6 +7,7 @@ import {
   buildMealPlan,
   servingOf,
   type MealPlanBody,
+  type MealPlanResult,
   type PlannedItem,
 } from '../../engine/nutrition/planner.js';
 import { buildShoppingList } from '../../engine/nutrition/shopping.js';
@@ -32,7 +34,7 @@ import { nutrientsView, type NutritionLibrary } from './nutrition-library.js';
 export const mealEtagOf = (plan: Pick<MealPlanDoc, 'version'>) => `"v${plan.version}"`;
 
 /** Validation errors that mean the plan must never be shown or saved (a bug, not a fit problem). */
-const BLOCKING_ERRORS = new Set([
+export const BLOCKING_ERRORS: ReadonlySet<string> = new Set([
   'item_unknown',
   'item_unsafe',
   'serving_unknown',
@@ -140,6 +142,7 @@ export class MealPlanService {
     ctx: DietContext,
     weekStart: string,
     attempt: number,
+    generation?: PlanGeneration,
   ): Promise<MealPlanDoc> {
     await this.deps.library.assertReady();
     const items = await this.deps.library.items();
@@ -167,7 +170,7 @@ export class MealPlanService {
         detail: 'A meal plan could not be prepared right now. Please try again later.',
       });
     }
-    return this.insertActive(userId, ctx, result, 'template', attempt > 0);
+    return this.insertActive(userId, ctx, result, 'template', attempt > 0, generation);
   }
 
   private async insertActive(
@@ -176,6 +179,7 @@ export class MealPlanService {
     body: MealPlanBody & { plannerVersion: string; notes: MealPlanDoc['notes'] },
     source: MealPlanSource,
     replaceSameWeek: boolean,
+    generation?: PlanGeneration,
   ): Promise<MealPlanDoc> {
     const uid = new Types.ObjectId(userId);
     try {
@@ -211,6 +215,7 @@ export class MealPlanService {
               targetsComputedAt: ctx.targetsComputedAt,
               notes: body.notes,
               plannerVersion: body.plannerVersion,
+              ...(generation ? { generation } : {}),
               version: 1,
             },
           ],
@@ -245,6 +250,37 @@ export class MealPlanService {
     if (active?.weekStart === weekStart) return false;
     await this.build(userId, ctx, weekStart, 0);
     return true;
+  }
+
+  /** What a planner run for this week needs (used by AI generation). */
+  async planningInputs(userId: string, ctx: DietContext) {
+    await this.deps.library.assertReady();
+    return {
+      weekStart: this.weekStartFor(ctx.timezone),
+      items: await this.deps.library.items(),
+      library: await this.deps.library.map(),
+      trainingWeekdays: await this.trainingWeekdays(userId),
+    };
+  }
+
+  /** Saves a generated plan as this week's active plan (replacing the current one). */
+  async saveGenerated(
+    userId: string,
+    ctx: DietContext,
+    result: MealPlanResult,
+    generation: PlanGeneration,
+  ): Promise<MealPlanDoc> {
+    return this.insertActive(userId, ctx, result, 'ai', true, generation);
+  }
+
+  /** The template plan, as the fallback of a generation job. */
+  async saveTemplate(userId: string, ctx: DietContext, generation: PlanGeneration) {
+    const weekStart = this.weekStartFor(ctx.timezone);
+    const attempt = await this.deps.model.countDocuments({
+      userId: new Types.ObjectId(userId),
+      weekStart,
+    });
+    return this.build(userId, ctx, weekStart, attempt, generation);
   }
 
   /** A fresh plan for this week (different dishes; same rules). */
@@ -570,6 +606,7 @@ export class MealPlanService {
       version: plan.version,
       etag: mealEtagOf(plan),
       plannerVersion: plan.plannerVersion,
+      generation: generationView(plan.generation),
       stale: ctx.targetsComputedAt.getTime() > new Date(computedAt).getTime(),
       display: ctx.display,
       targets: {

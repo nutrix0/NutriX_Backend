@@ -372,6 +372,9 @@ function targetRpe(role: Role, input: BuilderInput): number | undefined {
 
 const TARGET_DIFFICULTY: Record<Experience, number> = { beginner: 2, intermediate: 3, advanced: 4 };
 
+/** Score bonus for a preferred exercise; larger than every other scoring term combined. */
+export const PREFERRED_BOOST = 50;
+
 function score(
   ex: ExerciseInfo,
   slot: Slot,
@@ -379,8 +382,9 @@ function score(
   usedToday: ReadonlySet<string>,
   usedInPlan: ReadonlySet<string>,
   loadable: boolean,
+  preferred: ReadonlySet<string>,
 ): number {
-  let total = 0;
+  let total = preferred.has(ex.id) ? PREFERRED_BOOST : 0;
   if (slot.prefer?.some((m) => ex.primaryMuscles.includes(m))) total += 20;
   if (slot.role === 'main') {
     if (ex.mechanics === 'compound') total += 8;
@@ -408,12 +412,16 @@ function pick(
   usedToday: ReadonlySet<string>,
   usedInPlan: ReadonlySet<string>,
   loadable: boolean,
+  preferred: ReadonlySet<string>,
 ): ExerciseInfo | undefined {
   for (const pattern of [slot.pattern, ...(FALLBACK_PATTERNS[slot.pattern] ?? [])]) {
     const pool = candidates.filter((ex) => ex.movementPattern === pattern && !usedToday.has(ex.id));
     if (!pool.length) continue;
     const ranked = pool
-      .map((ex) => ({ ex, score: score(ex, slot, input, usedToday, usedInPlan, loadable) }))
+      .map((ex) => ({
+        ex,
+        score: score(ex, slot, input, usedToday, usedInPlan, loadable, preferred),
+      }))
       .sort((a, b) => b.score - a.score || a.ex.slug.localeCompare(b.ex.slug));
     return ranked[0]?.ex;
   }
@@ -425,8 +433,26 @@ function scheduleFor(input: BuilderInput): number[] {
   return [...(preferred ?? DEFAULT_WEEKDAYS[input.daysPerWeek] ?? [1])].sort((a, b) => a - b);
 }
 
-/** Builds a plan from the library. Throws only if the library has nothing usable at all. */
-export function buildPlan(input: BuilderInput, library: readonly ExerciseInfo[]): BuildResult {
+/** Movement patterns a day focus can use (its slots' patterns and their fallbacks). */
+export function focusPatterns(focus: Exclude<DayFocus, 'custom'>): MovementPattern[] {
+  const out = new Set<MovementPattern>();
+  for (const slot of DAY_SLOTS[focus]) {
+    out.add(slot.pattern);
+    for (const p of FALLBACK_PATTERNS[slot.pattern] ?? []) out.add(p);
+  }
+  return [...out];
+}
+
+/**
+ * Builds a plan from the library. Throws only if the library has nothing usable at all.
+ * `preferred` lists exercise ids to favour per day focus (e.g. chosen by the AI): they win their
+ * slot when eligible and of the slot's pattern; prescriptions and time fitting stay the same.
+ */
+export function buildPlan(
+  input: BuilderInput,
+  library: readonly ExerciseInfo[],
+  preferred: Readonly<Partial<Record<DayFocus, readonly string[]>>> = {},
+): BuildResult {
   const ctx: ExerciseFilterContext = {
     location: input.location,
     equipment: input.equipment,
@@ -474,6 +500,7 @@ export function buildPlan(input: BuilderInput, library: readonly ExerciseInfo[])
   });
 
   function buildDay(focus: Exclude<DayFocus, 'custom'>, dayIndex: number): PlanItem[] {
+    const favour = new Set(preferred[focus] ?? []);
     const items: PlanItem[] = [];
     const usedToday = new Set<string>();
     const isCardioOptional = (slot: Slot) =>
@@ -483,7 +510,7 @@ export function buildPlan(input: BuilderInput, library: readonly ExerciseInfo[])
 
     for (const slot of DAY_SLOTS[focus]) {
       if (isCardioOptional(slot)) continue;
-      const ex = pick(slot, candidates, input, usedToday, usedInPlan, loadable);
+      const ex = pick(slot, candidates, input, usedToday, usedInPlan, loadable, favour);
       if (!ex) {
         noteSet.add('slot_skipped_no_exercise');
         continue;

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { aiRouter, registerAiOpenApi } from './ai/ai.routes.js';
 import type { Services } from './container.js';
 import type { LimiterFactory } from './core/middleware/limiter-factory.js';
 import {
@@ -40,6 +41,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerTargetsOpenApi(registry);
   registerWorkoutOpenApi(registry);
   registerNutritionOpenApi(registry);
+  registerAiOpenApi(registry);
   return registry;
 }
 
@@ -75,6 +77,11 @@ export function buildV1Router(deps: V1Dependencies): Router {
     router.use(healthProfileRouter({ health: s.health, requireAuth: s.requireAuth }));
     router.use(
       targetsRouter({ targets: s.targets, requireAuth: s.requireAuth, limiter: deps.limiter }),
+    );
+    // Before the workout and meal-plan routers: owns POST /workout-plans/generate and
+    // /meal-plans/generate.
+    router.use(
+      aiRouter({ generation: s.planGeneration, requireAuth: s.requireAuth, limiter: deps.limiter }),
     );
     router.use(
       workoutRouter({

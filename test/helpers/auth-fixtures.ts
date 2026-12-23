@@ -7,6 +7,7 @@ import type { RevocationList } from '../../src/modules/auth/revocation.js';
 import type { EmailOutbox } from '../../src/modules/email/email.outbox.js';
 import type { EmailMessage } from '../../src/modules/email/email.templates.js';
 import { LEGAL_VERSIONS } from '../../src/modules/legal/legal-documents.js';
+import { MemoryAiCounterStore } from '../support/ai.js';
 
 export function testJwtPrivateKey(): string {
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -32,6 +33,14 @@ export function testServicesEnv(overrides: Partial<ServicesEnv> = {}): ServicesE
     PASSWORD_HASH_TIME_COST: 1,
     GOOGLE_OAUTH_CLIENT_IDS: ['test-client.apps.googleusercontent.com'],
     AUTH_REGISTER_LIMIT_PER_HOUR: 1_000,
+    REDIS_KEY_PREFIX: 'nutrix-test',
+    // No key: AI is disabled unless a test passes a scripted provider.
+    ANTHROPIC_API_KEY: undefined,
+    AI_MODEL_DEFAULT: 'claude-haiku-5-5',
+    AI_MODEL_ESCALATION: 'claude-sonnet-5-5',
+    AI_DAILY_BUDGET_USD: 5,
+    AI_TIMEOUT_MS: 60_000,
+    AI_MAX_RETRIES: 0,
     ...overrides,
   };
 }
@@ -94,11 +103,11 @@ export async function fakeGoogle(clientId = 'test-client.apps.googleusercontent.
   return { verifier, sign };
 }
 
-export function testAdapters(overrides: Partial<Adapters> = {}) {
+export function testAdapters(overrides: Partial<Adapters> = {}): Adapters {
   const revocations = new MemoryRevocationList();
   const throttle = new MemoryLoginThrottle();
   const outbox = new CapturingOutbox();
-  return { revocations, throttle, outbox, ...overrides };
+  return { revocations, throttle, outbox, aiCounters: new MemoryAiCounterStore(), ...overrides };
 }
 
 export const CURRENT_CONSENTS = {
