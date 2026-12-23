@@ -55,13 +55,31 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   docker:
-    name: Docker image builds
+    name: Docker image builds and passes Trivy
     runs-on: ubuntu-latest
     needs: verify
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t nutrix-backend:ci .
+      - name: Image runs as non-root and has no dev dependencies
+        run: |
+          test "$(docker run --rm --entrypoint id nutrix-backend:ci -u)" != "0"
+          if docker run --rm --entrypoint ls nutrix-backend:ci node_modules/vitest >/dev/null 2>&1; then
+            echo "dev dependencies found in the runtime image"; exit 1
+          fi
+      # Free and open source (Aqua Security). Fails on fixable HIGH/CRITICAL vulnerabilities in OS
+      # packages or npm dependencies; unfixed ones are reported but don't block.
+      - name: Trivy image scan
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:0.69.1 image \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --no-progress nutrix-backend:ci
+      - name: Trivy misconfiguration scan (Dockerfile)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.69.1 config \
+            --severity HIGH,CRITICAL --exit-code 1 /src/Dockerfile
 
   secrets:
     name: Secret scan

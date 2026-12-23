@@ -1,3 +1,4 @@
+import { requestCache } from './core/http/request-cache.js';
 import express, { type Express, type RequestHandler } from 'express';
 import type { Store } from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
@@ -99,6 +100,8 @@ export function createApp(deps: AppDependencies): Express {
     app.use('/docs', swaggerCsp, swaggerUi.serve, swaggerUi.setup(undefined, SWAGGER_OPTIONS));
   }
 
+  // Lets services share reads within one GET (see request-cache.ts).
+  app.use(requestCache());
   app.use(
     '/v1',
     buildV1Router({

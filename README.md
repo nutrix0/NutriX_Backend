@@ -308,7 +308,11 @@ How a module is structured, and the rules between modules, are in [docs/architec
 - [docs/cms.md](docs/cms.md): content CMS workflow, roles, validation, media policy, import/export
 - [docs/admin.md](docs/admin.md): staff sign-in (TOTP), roles, users, refunds, settings, campaigns, support, analytics, audit
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
-- [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist
+- [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production platform, monitoring and alerts, production checklist
+- [docs/performance.md](docs/performance.md): load-test assumptions, k6 profile, results and sizing
+- [docs/resilience.md](docs/resilience.md): Redis, MongoDB, SMTP, Razorpay and AI failure behaviour
+- [docs/security.md](docs/security.md): threat model, scan findings, secrets inventory, pentest recommendation
+- [docs/runbooks/](docs/runbooks/README.md): incident response, CERT-In/DPDP breach notification, backup and restore, deploy and rollback, key rotation, playbooks
 - [docs/adr/](docs/adr/): architecture decision records
 
 ## Security notes

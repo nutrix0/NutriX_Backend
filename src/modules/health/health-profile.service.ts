@@ -9,6 +9,7 @@ import type { FieldCipher } from '../security/field-cipher.js';
 import type { HealthProfileDoc, HealthProfileModel } from './health-profile.model.js';
 import { QUESTIONNAIRE_VERSION, type HealthAnswers } from './health.questionnaire.js';
 import { CLEARANCE_MESSAGE, REFERRAL_MESSAGES } from './safety.messages.js';
+import { memo } from '../../core/http/request-cache.js';
 
 const ANSWERS_FIELD = 'health_profiles.answers';
 const ASSESSMENT_FIELD = 'health_profiles.assessment';
@@ -103,7 +104,11 @@ export class HealthProfileService {
    * Safety inputs for the fitness engine. No consent check: a health profile only exists
    * while consent is granted, because withdrawal deletes it.
    */
-  async safetyContext(userId: string): Promise<SafetyContext> {
+  safetyContext(userId: string): Promise<SafetyContext> {
+    return memo(`safety:${userId}`, () => this.loadSafetyContext(userId));
+  }
+
+  private async loadSafetyContext(userId: string): Promise<SafetyContext> {
     const doc = await this.find(userId);
     if (!doc) return NO_SAFETY_DATA;
     const a = await this.currentAssessment(userId, doc);

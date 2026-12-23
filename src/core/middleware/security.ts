@@ -1,12 +1,21 @@
+import type { RequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 
 /** Security headers for a JSON API (no HTML is served, so the CSP denies everything). */
-export function securityHeaders() {
-  return helmet({
+const PERMISSIONS_POLICY =
+  'accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()';
+
+export function securityHeaders(): RequestHandler {
+  const base = helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
     crossOriginResourcePolicy: { policy: 'same-site' },
   });
+  return (req, res, next) => {
+    // An API grants no browser features to anything it serves.
+    res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+    base(req, res, next);
+  };
 }
 
 /**

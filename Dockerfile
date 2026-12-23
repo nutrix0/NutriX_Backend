@@ -20,13 +20,21 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=4000
 WORKDIR /app
-RUN apk add --no-cache tini
-COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
-COPY --chown=node:node package.json migrate-mongo-config.js ./
-COPY --chown=node:node migrations ./migrations
-COPY --chown=node:node legal ./legal
-COPY --chown=node:node assets ./assets
+# Patched OS packages (base images lag security fixes); tini forwards SIGTERM and reaps
+# zombies. The package managers aren't needed at runtime;
+# removing them takes their bundled dependencies out of the runtime (and of scanner reports).
+RUN apk upgrade --no-cache && apk add --no-cache tini \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack
+# Application files stay owned by root: the `node` user can read but not modify them.
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY package.json migrate-mongo-config.js ./
+COPY migrations ./migrations
+COPY legal ./legal
+COPY assets ./assets
+# Published content for `node dist/cli/import-content.js` (run as a one-off job after migrations).
+COPY content/exercises.json content/foods.json content/recipes.json content/achievements.json ./content/
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \

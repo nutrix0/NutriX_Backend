@@ -208,6 +208,43 @@ describe('ClaudeProvider', () => {
     });
   });
 
+  it('maps overload (529), 503 and timeouts to failures the caller falls back on', async () => {
+    const statuses = [529, 503];
+    const { client } = fakeClient(() => ({
+      status: statuses.shift(),
+      json: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
+    }));
+    const provider = new ClaudeProvider({ apiKey: 'x', timeoutMs: 1_000, maxRetries: 0, client });
+    for (let i = 0; i < 2; i++) {
+      await expect(provider.generateStructured(request)).rejects.toMatchObject({
+        reason: 'provider_error',
+      });
+    }
+    // A request that never answers is cut off by the SDK timeout, not left hanging.
+    const never = (_input: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    const hanging = new ClaudeProvider({
+      apiKey: 'x',
+      timeoutMs: 50,
+      maxRetries: 0,
+      client: new Anthropic({
+        apiKey: 'test-key-not-real',
+        fetch: never,
+        timeout: 50,
+        maxRetries: 0,
+      }),
+    });
+    const started = Date.now();
+    await expect(hanging.generateStructured(request)).rejects.toMatchObject({
+      reason: 'timeout',
+    });
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
   it('streams chat text deltas and reports final usage', async () => {
     const events = [
       [

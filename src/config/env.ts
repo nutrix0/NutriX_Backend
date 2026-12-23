@@ -54,6 +54,8 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9_-]+$/i, 'letters, digits, - and _ only')
     .default('nutrix'),
+  /** API request-path Redis commands fail after this long (outage → degrade, not hang). */
+  REDIS_COMMAND_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(1_000),
 
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().positive().default(300),
   /** Registrations allowed per client IP per hour. */
@@ -155,6 +157,12 @@ const EnvSchema = z.object({
   RAZORPAY_KEY_SECRET: OPTIONAL_SECRET,
   /** Secret entered in Razorpay Dashboard → Webhooks; signs each delivery. */
   RAZORPAY_WEBHOOK_SECRET: OPTIONAL_SECRET,
+  /** Override of https://api.razorpay.com/v1, for isolated test stacks and fault injection only. */
+  RAZORPAY_API_BASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined))
+    .pipe(z.url().optional()),
 
   /** Google Play billing. No service account = Play purchase endpoints answer 503. */
   GOOGLE_PLAY_PACKAGE_NAME: z
@@ -197,6 +205,50 @@ export class EnvValidationError extends Error {
   override readonly name = 'EnvValidationError';
 }
 
+const isLocalhost = (url: string) => /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(url);
+
+/**
+ * Production must be configured on purpose: settings whose development defaults are unsafe or
+ * wrong in production fail fast at startup instead of degrading silently.
+ */
+function productionProblems(env: ParsedEnv, source: NodeJS.ProcessEnv): string[] {
+  const out: string[] = [];
+  for (const origin of env.CORS_ORIGINS) {
+    if (origin === '*' || !origin.startsWith('https://') || isLocalhost(origin)) {
+      out.push(`  - CORS_ORIGINS: ${origin} is not an https origin (no localhost, no *)`);
+    }
+  }
+  for (const key of ['WEB_BASE_URL', 'ADMIN_BASE_URL'] as const) {
+    if (!env[key].startsWith('https://') || isLocalhost(env[key])) {
+      out.push(`  - ${key}: must be the public https URL in production`);
+    }
+  }
+  // Behind Cloudflare/a load balancer every client shares the proxy's IP unless this is right,
+  // which breaks per-IP rate limits and audit IP hashes. Make the choice explicit.
+  if (source.TRUST_PROXY === undefined || source.TRUST_PROXY.trim() === '') {
+    out.push('  - TRUST_PROXY: set it explicitly (number of proxy hops; 0 if none)');
+  }
+  if (/\.local>?$/i.test(env.EMAIL_FROM.trim())) {
+    out.push('  - EMAIL_FROM: use a real sending domain (SPF/DKIM) in production');
+  }
+  if (env.LOG_PRETTY) out.push('  - LOG_PRETTY: must be false in production (JSON logs)');
+  if (env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) {
+    out.push('  - RAZORPAY_WEBHOOK_SECRET: required in production when Razorpay is configured');
+  }
+  if (
+    env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON &&
+    (!env.PLAY_RTDN_AUDIENCE || !env.PLAY_RTDN_SERVICE_ACCOUNT_EMAIL)
+  ) {
+    out.push(
+      '  - PLAY_RTDN_AUDIENCE, PLAY_RTDN_SERVICE_ACCOUNT_EMAIL: required with Google Play billing',
+    );
+  }
+  if (env.DATA_ENCRYPTION_KEY_ID === 'local-v1') {
+    out.push('  - DATA_ENCRYPTION_KEY_ID: give the production master key its own id');
+  }
+  return out;
+}
+
 /**
  * Parses and validates configuration. Throws with a readable report (paths and
  * messages only, never the received values, which may be secrets).
@@ -217,6 +269,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.NODE_ENV !== 'production') {
     problems.push('  - RAZORPAY_KEY_ID: live keys are only allowed with NODE_ENV=production');
   }
+  if (env.WEB_REVALIDATE_URL && !env.WEB_REVALIDATE_SECRET) {
+    problems.push('  - WEB_REVALIDATE_SECRET: required when WEB_REVALIDATE_URL is set');
+  }
+  if (env.NODE_ENV === 'production') problems.push(...productionProblems(env, source));
   if (problems.length) {
     throw new EnvValidationError(`Invalid environment configuration:\n${problems.join('\n')}`);
   }

@@ -22,13 +22,23 @@ export function minutesOf(hhmm: string): number {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
+const TIME_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+function timeFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = TIME_FORMATTERS.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    TIME_FORMATTERS.set(timeZone, f);
+  }
+  return f;
+}
+
 export function localTimeIn(timeZone: string, at: Date): LocalTime {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(at);
+  const parts = timeFormatter(timeZone).formatToParts(at);
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
   const localDate = localDateIn(timeZone, at);

@@ -29,6 +29,13 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    // k6 load scripts run in k6's JavaScript runtime, not Node.
+    files: ['load/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
+    // Load and chaos probes report through k6's console.
+    rules: { 'no-console': 'off' },
+  },
+  {
     // Mongoose declares Date fields as its own `NativeDate` alias and schema options as class
     // instances, so this rule flags plain `new Date()` values and documented object literals.
     files: ['src/**/*.ts'],

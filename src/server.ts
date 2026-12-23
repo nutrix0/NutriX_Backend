@@ -28,7 +28,12 @@ try {
   process.exit(1);
 }
 
-const redis = createRedis(env.REDIS_URL, logger, { name: SERVICE_NAME });
+// Request-path commands give up after REDIS_COMMAND_TIMEOUT_MS so a Redis outage degrades
+// (see docs/resilience.md) instead of holding requests through reconnect backoff.
+const redis = createRedis(env.REDIS_URL, logger, {
+  name: SERVICE_NAME,
+  commandTimeoutMs: env.REDIS_COMMAND_TIMEOUT_MS,
+});
 // BullMQ needs its own connection that never gives up retrying.
 const queueConnection = createRedis(env.REDIS_URL, logger, {
   name: `${SERVICE_NAME}-queue`,
@@ -39,8 +44,8 @@ const aiQueue = createQueue(QueueName.ai, queueConnection, queuePrefix(env.REDIS
 const adminQueue = createQueue(QueueName.admin, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
 
 const services = buildServices(env, logger, {
-  revocations: new RedisRevocationList(redis, env.REDIS_KEY_PREFIX),
-  throttle: new RedisLoginThrottle(redis, env.REDIS_KEY_PREFIX),
+  revocations: new RedisRevocationList(redis, env.REDIS_KEY_PREFIX, logger),
+  throttle: new RedisLoginThrottle(redis, env.REDIS_KEY_PREFIX, logger),
   outbox: new QueueEmailOutbox(emailQueue),
   aiCounters: new RedisAiCounterStore(redis),
   aiJobs: new BullMqAiJobQueue(aiQueue),
@@ -64,7 +69,8 @@ const app = createApp({
   logger,
   systemConfig: new SystemConfigService(SystemConfig, logger),
   services,
-  rateLimitStore: (name) => redisRateLimitStore(redis, `${env.REDIS_KEY_PREFIX}:rl:${name}:`),
+  rateLimitStore: (name) =>
+    redisRateLimitStore(redis, `${env.REDIS_KEY_PREFIX}:rl:${name}:`, name, logger),
   readinessChecks: [
     { name: 'mongo', required: true, check: async () => (await pingMongo(), undefined) },
     { name: 'redis', required: true, check: async () => (await pingRedis(redis), undefined) },

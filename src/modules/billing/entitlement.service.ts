@@ -8,6 +8,7 @@ import {
   type PlanId,
   type TierFeatures,
 } from './billing.plans.js';
+import { whenRedisReady } from '../../core/redis/redis.js';
 
 /**
  * Who has Premium, from every source (Razorpay, Google Play, staff grants). The highest active
@@ -200,16 +201,17 @@ export class MemoryEntitlementCache implements EntitlementCache {
   }
 }
 
+/** Callers treat cache errors as misses; while Redis is disconnected they fail at once. */
 export class RedisEntitlementCache implements EntitlementCache {
   constructor(private readonly redis: Redis) {}
   get(key: string) {
-    return this.redis.get(key);
+    return whenRedisReady(this.redis, () => this.redis.get(key));
   }
   async set(key: string, value: string, ttlSec: number) {
-    await this.redis.set(key, value, 'EX', ttlSec);
+    await whenRedisReady(this.redis, () => this.redis.set(key, value, 'EX', ttlSec));
   }
   async del(key: string) {
-    await this.redis.del(key);
+    await whenRedisReady(this.redis, () => this.redis.del(key));
   }
 }
 

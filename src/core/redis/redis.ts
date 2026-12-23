@@ -9,6 +9,8 @@ export interface RedisClientOptions {
    * failing commands after a few retries.
    */
   forQueue?: boolean;
+  /** Fail a command that gets no reply in time (including while disconnected). Not for queues. */
+  commandTimeoutMs?: number;
 }
 
 export function createRedis(url: string, logger: Logger, options: RedisClientOptions): Redis {
@@ -16,6 +18,9 @@ export function createRedis(url: string, logger: Logger, options: RedisClientOpt
     connectionName: options.name,
     maxRetriesPerRequest: options.forQueue ? null : 3,
     enableReadyCheck: true,
+    ...(options.commandTimeoutMs && !options.forQueue
+      ? { commandTimeout: options.commandTimeoutMs }
+      : {}),
     // Exponential backoff capped at 5s.
     retryStrategy: (times) => Math.min(2 ** times * 50, 5_000),
   });
@@ -35,6 +40,27 @@ export function createRedis(url: string, logger: Logger, options: RedisClientOpt
     logger.info({ client: options.name }, 'redis ready');
   });
   return client;
+}
+
+/**
+ * Whether the client is connected right now. Request-path callers check it to fail at once
+ * during an outage instead of waiting out the command timeout on every call.
+ */
+export function redisReady(client: Pick<Redis, 'status'>): boolean {
+  return client.status === 'ready';
+}
+
+/** Thrown instead of sending a command while Redis is disconnected. */
+export class RedisUnavailableError extends Error {
+  constructor() {
+    super('redis is not connected');
+    this.name = 'RedisUnavailableError';
+  }
+}
+
+/** Runs `fn` only when connected; rejects at once otherwise. */
+export function whenRedisReady<T>(client: Pick<Redis, 'status'>, fn: () => Promise<T>): Promise<T> {
+  return redisReady(client) ? fn() : Promise.reject(new RedisUnavailableError());
 }
 
 export async function pingRedis(client: Redis): Promise<void> {

@@ -6,6 +6,7 @@ import type { HealthProfileService } from '../health/health-profile.service.js';
 import type { ProfileService } from '../profile/profile.service.js';
 import type { TargetsService } from '../targets/targets.service.js';
 import type { UserModel } from '../users/user.model.js';
+import { memo } from '../../core/http/request-cache.js';
 
 /** Everything the workout engine needs to know about a user, assembled from their profile. */
 export interface TrainingContext {
@@ -26,10 +27,13 @@ export class TrainingContextService {
   ) {}
 
   async timezoneOf(userId: string): Promise<string> {
-    const user = await this.deps.users
-      .findById(userId)
-      .select('timezone')
-      .lean<{ timezone?: string } | null>();
+    const user = await memo(`tz:${userId}`, () =>
+      this.deps.users
+        .findById(userId)
+        .select('timezone')
+        .lean<{ timezone?: string } | null>()
+        .exec(),
+    );
     if (!user) throw errors.notFound('User not found.');
     return user.timezone ?? 'Asia/Kolkata';
   }

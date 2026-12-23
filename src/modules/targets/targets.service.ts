@@ -16,6 +16,7 @@ import type { ProfileService } from '../profile/profile.service.js';
 import type { UserModel } from '../users/user.model.js';
 import { NOTE_MESSAGES } from './targets.messages.js';
 import type { TargetReason, TargetsDoc, TargetsModel } from './targets.model.js';
+import { memo } from '../../core/http/request-cache.js';
 
 /** Profile sections the engine reads. */
 export const TARGET_INPUT_STEPS: readonly StepId[] = [
@@ -109,7 +110,9 @@ export class TargetsService {
   }
 
   private async dobOf(userId: string): Promise<Date> {
-    const user = await this.deps.users.findById(userId).select('dob').lean<{ dob: Date } | null>();
+    const user = await memo(`dob:${userId}`, () =>
+      this.deps.users.findById(userId).select('dob').lean<{ dob: Date } | null>().exec(),
+    );
     if (!user) throw errors.notFound('User not found.');
     return user.dob;
   }
@@ -138,7 +141,14 @@ export class TargetsService {
    * Recomputes targets from the current profile and health screening. Adds a history row
    * only when the inputs changed. Returns null until onboarding is complete.
    */
-  async refresh(userId: string, reason: TargetReason): Promise<TargetsDoc | null> {
+  refresh(userId: string, reason: TargetReason): Promise<TargetsDoc | null> {
+    // Reads refresh with 'recalculation'; within one GET the inputs can't change, so once is enough.
+    return reason === 'recalculation'
+      ? memo(`targets:${userId}`, () => this.recompute(userId, reason))
+      : this.recompute(userId, reason);
+  }
+
+  private async recompute(userId: string, reason: TargetReason): Promise<TargetsDoc | null> {
     const profile = await this.deps.profiles.context(userId);
     if (!profile.onboardingCompleted) return null;
     const { inputs } = this.inputsFromSections(profile.sections, await this.dobOf(userId));

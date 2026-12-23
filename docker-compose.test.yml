@@ -1,0 +1,154 @@
+# Isolated stack for load, chaos and security testing. It never touches Atlas or any real service:
+# MongoDB (3-node replica set, so failover can be tested), Redis, Mailpit, migrations, API, worker.
+#
+#   scripts/test-stack.sh up      -> builds and starts everything, seeds content (API on :4100)
+#   scripts/test-stack.sh down    -> stops it and deletes its volumes
+#
+# Secrets come from .env.stack, which test-stack.sh generates with throwaway keys (gitignored).
+# Ports are offset from the dev stack (4000/27017/6379/1025/8025) so both can run at once.
+name: nutrix-stack
+
+x-mongo: &mongo
+  image: mongo:8.0
+  command: ['--replSet', 'rs0', '--bind_ip_all']
+  healthcheck:
+    test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand({ ping: 1 }).ok']
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  mongo1:
+    <<: *mongo
+    ports: ['127.0.0.1:27117:27017']
+    volumes: ['mongo1:/data/db']
+  mongo2:
+    <<: *mongo
+    volumes: ['mongo2:/data/db']
+  mongo3:
+    <<: *mongo
+    volumes: ['mongo3:/data/db']
+
+  # Initiates the replica set once all members answer; mongo1 is preferred as the first primary.
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongo1: { condition: service_healthy }
+      mongo2: { condition: service_healthy }
+      mongo3: { condition: service_healthy }
+    restart: 'no'
+    command:
+      - mongosh
+      - --quiet
+      - --host
+      - mongo1:27017
+      - --eval
+      - |
+        try { rs.status(); print('replica set already initiated'); }
+        catch (e) {
+          rs.initiate({ _id: 'rs0', members: [
+            { _id: 0, host: 'mongo1:27017', priority: 2 },
+            { _id: 1, host: 'mongo2:27017', priority: 1 },
+            { _id: 2, host: 'mongo3:27017', priority: 1 },
+          ] });
+        }
+        let tries = 0;
+        while (!db.hello().isWritablePrimary && tries++ < 60) sleep(1000);
+        print('primary: ' + db.hello().primary);
+
+  redis:
+    image: redis:7-alpine
+    ports: ['127.0.0.1:6380:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ['127.0.0.1:8125:8025', '127.0.0.1:1125:1025']
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    image: nutrix-backend:stack
+    command:
+      [
+        'node',
+        'node_modules/migrate-mongo/bin/migrate-mongo.js',
+        'up',
+        '-f',
+        'migrate-mongo-config.js',
+      ]
+    environment: &backend-env
+      NODE_ENV: production
+      APP_VERSION: stack
+      MONGODB_URI: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0
+      MONGODB_DB_NAME: NutriXStack
+      REDIS_URL: redis://redis:6379
+      REDIS_KEY_PREFIX: stack
+      CORS_ORIGINS: https://stack.nutrix.test
+      # Client (k6 sends X-Forwarded-For, as Cloudflare would) → nginx → API: two hops.
+      TRUST_PROXY: '2'
+      OPENAPI_ENABLED: 'true'
+      LOG_LEVEL: ${STACK_LOG_LEVEL:-warn}
+      SMTP_URL: smtp://mailpit:1025
+      EMAIL_FROM: NutriX <no-reply@stack.nutrix.test>
+      WEB_BASE_URL: https://stack.nutrix.test
+      ADMIN_BASE_URL: https://admin.stack.nutrix.test
+      # Rate limits sized for load tests from one machine (one client IP); production keeps defaults.
+      RATE_LIMIT_GLOBAL_PER_MIN: ${STACK_RATE_LIMIT_GLOBAL_PER_MIN:-300}
+      PUSH_ENABLED: 'false'
+      ADS_ENABLED: 'false'
+      # Fake Razorpay credentials pointing nowhere real: checkout must fail cleanly.
+      RAZORPAY_KEY_ID: rzp_test_stackFAKE000000
+      RAZORPAY_KEY_SECRET: stack-fake-secret
+      RAZORPAY_WEBHOOK_SECRET: stack-fake-webhook-secret
+      RAZORPAY_API_BASE_URL: ${STACK_RAZORPAY_API_BASE_URL:-http://127.0.0.1:9/v1}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?run scripts/test-stack.sh up}
+      JWT_KEY_ID: stack
+      # Longer only for security scans that need one token for the whole run.
+      ACCESS_TOKEN_TTL_SEC: ${STACK_ACCESS_TOKEN_TTL_SEC:-900}
+      DATA_ENCRYPTION_MASTER_KEY: ${DATA_ENCRYPTION_MASTER_KEY:?run scripts/test-stack.sh up}
+      DATA_ENCRYPTION_KEY_ID: stack-v1
+    depends_on:
+      mongo-init: { condition: service_completed_successfully }
+    restart: 'no'
+
+  api:
+    image: nutrix-backend:stack
+    environment: *backend-env
+    # Scale with STACK_API_REPLICAS (one Node process uses one core).
+    deploy:
+      replicas: ${STACK_API_REPLICAS:-1}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  lb:
+    image: nginx:1.29-alpine
+    volumes: ['./load/stack/nginx.conf:/etc/nginx/nginx.conf:ro']
+    ports: ['127.0.0.1:4100:8080']
+    depends_on:
+      api: { condition: service_healthy }
+
+  worker:
+    image: nutrix-backend:stack
+    command: ['node', 'dist/worker.js']
+    environment: *backend-env
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+
+volumes:
+  mongo1:
+  mongo2:
+  mongo3:

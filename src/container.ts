@@ -190,6 +190,7 @@ export type ServicesEnv = Pick<
   | 'RAZORPAY_KEY_ID'
   | 'RAZORPAY_KEY_SECRET'
   | 'RAZORPAY_WEBHOOK_SECRET'
+  | 'RAZORPAY_API_BASE_URL'
   | 'GOOGLE_PLAY_PACKAGE_NAME'
   | 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON'
   | 'PLAY_RTDN_AUDIENCE'
@@ -592,7 +593,11 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     adapters.razorpay !== undefined
       ? adapters.razorpay
       : env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET
-        ? new RazorpayHttpClient({ keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET })
+        ? new RazorpayHttpClient({
+            keyId: env.RAZORPAY_KEY_ID,
+            keySecret: env.RAZORPAY_KEY_SECRET,
+            ...(env.RAZORPAY_API_BASE_URL ? { baseUrl: env.RAZORPAY_API_BASE_URL } : {}),
+          })
         : null;
   const razorpay: RazorpaySettings | null = razorpayApi
     ? {

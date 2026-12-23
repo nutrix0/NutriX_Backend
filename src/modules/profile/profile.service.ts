@@ -12,6 +12,7 @@ import {
   type ProfileSections,
   type StepId,
 } from './onboarding.steps.js';
+import { memo } from '../../core/http/request-cache.js';
 
 export interface OnboardingState {
   version: number;
@@ -69,7 +70,12 @@ export class ProfileService {
   }
 
   private async load(userId: string): Promise<ProfileDoc> {
-    const doc = await this.model.findOne({ userId: new Types.ObjectId(userId) }).lean<ProfileDoc>();
+    const doc = await memo(`profile:${userId}`, () =>
+      this.model
+        .findOne({ userId: new Types.ObjectId(userId) })
+        .lean<ProfileDoc>()
+        .exec(),
+    );
     if (!doc) throw errors.notFound('Profile not found.');
     return doc;
   }

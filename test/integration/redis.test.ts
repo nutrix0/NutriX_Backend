@@ -111,7 +111,7 @@ describe.skipIf(!url)('redis integration (set TEST_REDIS_URL to run)', () => {
   });
 
   it('locks an account after the failure limit and unlocks on reset', async () => {
-    const throttle = new RedisLoginThrottle(redis, prefix, 3, 120);
+    const throttle = new RedisLoginThrottle(redis, prefix, undefined, 3, 120);
     for (let i = 0; i < 2; i++) await throttle.recordFailure('acct');
     expect(await throttle.lockedFor('acct')).toBe(0);
     await throttle.recordFailure('acct');

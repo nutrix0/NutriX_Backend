@@ -36,6 +36,7 @@ import type {
   WorkoutPlanDoc,
   WorkoutPlanModel,
 } from './workout-plan.model.js';
+import { memo } from '../../core/http/request-cache.js';
 
 /** A plan as a client sends it (custom plans and edits). */
 export interface PlanItemInput {
@@ -104,9 +105,12 @@ export class WorkoutPlanService {
   }
 
   async activePlan(userId: string): Promise<WorkoutPlanDoc | null> {
-    return this.deps.model
-      .findOne({ userId: new Types.ObjectId(userId), status: 'active' })
-      .lean<WorkoutPlanDoc>();
+    return memo(`active-plan:${userId}`, () =>
+      this.deps.model
+        .findOne({ userId: new Types.ObjectId(userId), status: 'active' })
+        .lean<WorkoutPlanDoc>()
+        .exec(),
+    );
   }
 
   /** Builds the deterministic template plan for the user's profile and saves it as active. */

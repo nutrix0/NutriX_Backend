@@ -57,7 +57,11 @@ function fromAppError(err: AppError): Omit<ProblemResult, 'problem'> & { problem
   };
   if (err.detail) problem.detail = err.detail;
   if (err.errors?.length) problem.errors = err.errors;
-  return { problem, headers: err.headers ?? {}, unexpected: err.status >= 500 };
+  return {
+    problem,
+    headers: err.headers ?? {}, // A 503 we raise on purpose (dependency down, feature off) is expected, not a bug report.
+    unexpected: err.status >= 500 && err.status !== 503,
+  };
 }
 
 /** Maps anything thrown inside a request to a problem response. Never leaks internals. */

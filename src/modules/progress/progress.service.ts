@@ -42,6 +42,7 @@ import type {
   StepLogDoc,
   UserAchievementDoc,
 } from './progress.models.js';
+import { withRequestCache } from '../../core/http/request-cache.js';
 
 /**
  * Progress analytics: streaks, badges, weekly/monthly summaries and CSV export. Numbers come
@@ -373,7 +374,8 @@ export class ProgressService {
   /** Never fails the caller (used right after syncs). */
   async evaluateQuietly(userId: string): Promise<string[]> {
     try {
-      return await this.evaluateAchievements(userId);
+      // Read-only after the sync's writes: share profile/targets reads across the stats queries.
+      return await withRequestCache(() => this.evaluateAchievements(userId));
     } catch (err) {
       this.deps.logger.warn({ err, userId }, 'achievement evaluation failed');
       return [];

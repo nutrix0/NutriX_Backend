@@ -146,12 +146,25 @@ export function prTimeline(
 
 /** `YYYY-MM-DD` of an instant in an IANA time zone. */
 export function localDateIn(timeZone: string, at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
+  return dateFormatter(timeZone).format(at);
+}
+
+// Building an Intl.DateTimeFormat costs far more than formatting with one, and this runs for
+// every date in every request; formatters are immutable, so one per time zone is reused.
+const DATE_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+function dateFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = DATE_FORMATTERS.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    // Time zones are validated (IANA names), so the map stays small.
+    DATE_FORMATTERS.set(timeZone, f);
+  }
+  return f;
 }
 
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

@@ -264,7 +264,12 @@ for (const worker of [
   worker.on('failed', (job, err) => {
     logger.error({ err, jobId: job?.id, jobName: job?.name, queue: worker.name }, 'job failed');
   });
+  // Connection errors repeat on every retry while Redis is down: one line per queue per 10 s.
+  let lastErrorAt = 0;
   worker.on('error', (err) => {
+    const now = Date.now();
+    if (now - lastErrorAt < 10_000) return;
+    lastErrorAt = now;
     logger.error({ err, queue: worker.name }, 'worker error');
   });
 }
