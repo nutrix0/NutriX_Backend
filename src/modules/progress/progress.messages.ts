@@ -117,6 +117,8 @@ export const NOTIFICATION_CODES = [
   'water_reminder',
   'weekly_report_ready',
   'achievement_earned',
+  'campaign',
+  'support_reply',
 ] as const;
 export type NotificationCode = (typeof NOTIFICATION_CODES)[number];
 
@@ -156,6 +158,18 @@ export const NOTIFICATION_MESSAGES: Record<
   achievement_earned: {
     title: { en: 'New badge: {badge}', hi: 'नया बैज: {badge}' },
     body: { en: '{description}', hi: '{description}' },
+  },
+  // Staff-written text, sent as `title__en` / `title__hi` (and body) params.
+  campaign: {
+    title: { en: '{title}', hi: '{title}' },
+    body: { en: '{body}', hi: '{body}' },
+  },
+  support_reply: {
+    title: { en: 'Support replied', hi: 'सहायता का जवाब आया' },
+    body: {
+      en: 'We replied to your request #{number}: {subject}',
+      hi: 'आपके अनुरोध #{number} का जवाब: {subject}',
+    },
   },
 };
 

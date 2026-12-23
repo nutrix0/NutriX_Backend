@@ -124,6 +124,7 @@ describe('GET /v1/config/app', () => {
     expect(res.body).toEqual({
       android: { minVersion: '1.0.0', latestVersion: '1.0.0' },
       maintenance: { enabled: false, message: null },
+      features: {},
     });
     expect(res.headers.vary).toContain('Accept-Language');
   });

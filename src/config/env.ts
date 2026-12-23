@@ -100,6 +100,23 @@ const EnvSchema = z.object({
     .regex(/^https?:\/\/[^\s/]+(\/[^\s]*)?$/, 'must be an http(s) URL')
     .default('http://localhost:3000')
     .transform((v) => v.replace(/\/+$/, '')),
+  /**
+   * Website on-demand revalidation (optional). After a CMS publish the API POSTs the affected
+   * paths here, signed with WEB_REVALIDATE_SECRET (HMAC-SHA256). Unset = pages refresh on their
+   * own revalidation schedule.
+   */
+  WEB_REVALIDATE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined))
+    .pipe(z.url().optional()),
+  WEB_REVALIDATE_SECRET: OPTIONAL_SECRET,
+  /** Admin dashboard origin, for staff invitation links. */
+  ADMIN_BASE_URL: z
+    .string()
+    .regex(/^https?:\/\/[^\s/]+(\/[^\s]*)?$/, 'must be an http(s) URL')
+    .default('http://localhost:3001')
+    .transform((v) => v.replace(/\/+$/, '')),
 
   /**
    * Anthropic API key. Unset or empty = AI disabled: plan generation uses the deterministic

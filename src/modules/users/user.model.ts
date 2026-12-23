@@ -36,6 +36,8 @@ const userSchema = new Schema(
     timezone: { type: String, required: true, default: 'Asia/Kolkata', maxlength: 64 },
     units: { type: String, enum: ['metric', 'imperial'], required: true, default: 'metric' },
     lastLoginAt: { type: Date },
+    /** Last day (IST) the account signed in or refreshed a token; analytics only. */
+    lastActiveAt: { type: Date },
     schemaVersion: { type: Number, required: true, default: 1 },
   },
   { collection: 'users', timestamps: true },

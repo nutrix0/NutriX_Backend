@@ -20,6 +20,7 @@ import {
   type QualityGrade,
   type RecipeTag,
 } from '../../engine/nutrition/vocab.js';
+import { cmsMetaSchema, type CmsMeta } from '../cms/cms-meta.js';
 
 export const CONTENT_STATUSES = ['draft', 'published'] as const;
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
@@ -56,6 +57,7 @@ const itemFields = {
   costTier: { type: Number, enum: [1, 2, 3], required: true },
   status: { type: String, enum: CONTENT_STATUSES, required: true, default: 'draft' },
   reviewedBy: String,
+  cms: { type: cmsMetaSchema, required: false },
   deletedAt: Date,
   schemaVersion: { type: Number, required: true, default: 1 },
 };
@@ -69,6 +71,7 @@ const foodSchema = new Schema(
       source: { type: String, enum: NUTRIENT_SOURCES, required: true },
       grade: { type: String, enum: QUALITY_GRADES, required: true },
       reference: String,
+      note: String,
     },
   },
   { collection: 'foods', timestamps: true, minimize: false },
@@ -138,12 +141,13 @@ interface ItemDoc {
   costTier: 1 | 2 | 3;
   status: ContentStatus;
   reviewedBy?: string;
+  cms?: CmsMeta;
   deletedAt?: Date;
   updatedAt: Date;
 }
 export interface FoodDoc extends ItemDoc {
   category: FoodCategory;
-  quality: { source: NutrientSource; grade: QualityGrade; reference?: string };
+  quality: { source: NutrientSource; grade: QualityGrade; reference?: string; note?: string };
 }
 export interface RecipeDoc extends ItemDoc {
   cuisines: Cuisine[];

@@ -45,6 +45,10 @@ export function testServicesEnv(overrides: Partial<ServicesEnv> = {}): ServicesE
     PUSH_ENABLED: false,
     EXPO_ACCESS_TOKEN: undefined,
     WEB_BASE_URL: 'https://nutrix.test',
+    // CMS suites inject a recording revalidator through adapters.
+    WEB_REVALIDATE_URL: undefined,
+    WEB_REVALIDATE_SECRET: undefined,
+    ADMIN_BASE_URL: 'https://admin.nutrix.test',
     NODE_ENV: 'test',
     // Billing is off by default in tests; billing suites inject fakes through adapters.
     RAZORPAY_KEY_ID: undefined,

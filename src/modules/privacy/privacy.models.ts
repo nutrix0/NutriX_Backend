@@ -5,7 +5,8 @@ import { Schema, model, type Model, type Types } from 'mongoose';
  * Index names and options are mirrored by migration 20261231000000-privacy.
  */
 
-export const DELETION_CHANNELS = ['app', 'web_link'] as const;
+/** staff: scheduled by support on the user's behalf (admin dashboard, audited). */
+export const DELETION_CHANNELS = ['app', 'web_link', 'staff'] as const;
 export type DeletionChannel = (typeof DELETION_CHANNELS)[number];
 
 /**

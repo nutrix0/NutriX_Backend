@@ -49,9 +49,15 @@ export class AiQuotaService {
       prefix: string;
       /** Subscription lookup; Phase 9 replaces the default. */
       tierOf?: (userId: string) => Promise<AiTier>;
+      /** Admin setting (ai.quotas); falls back to AI_QUOTAS. */
+      rules?: () => Promise<Record<AiTier, Record<AiFeature, readonly QuotaRule[]>>>;
       now?: () => Date;
     },
   ) {}
+
+  private async table() {
+    return this.deps.rules ? await this.deps.rules() : AI_QUOTAS;
+  }
 
   private now() {
     return this.deps.now?.() ?? new Date();
@@ -75,7 +81,7 @@ export class AiQuotaService {
 
   /** Counts one use, or throws 429 AI_QUOTA_EXCEEDED (with Retry-After) without counting. */
   async consume(userId: string, feature: AiFeature): Promise<void> {
-    const rules = AI_QUOTAS[await this.tierOf(userId)][feature];
+    const rules = (await this.table())[await this.tierOf(userId)][feature];
     const slots = this.slots(userId, rules);
     const counts = await this.deps.store.add(
       slots.map((s) => ({ key: s.key, expireAt: expiryFor(s.window) })),
@@ -97,7 +103,7 @@ export class AiQuotaService {
 
   /** Gives a use back (the job never reached the model). */
   async refund(userId: string, feature: AiFeature): Promise<void> {
-    const rules = AI_QUOTAS[await this.tierOf(userId)][feature];
+    const rules = (await this.table())[await this.tierOf(userId)][feature];
     const slots = this.slots(userId, rules);
     await this.deps.store.add(
       slots.map((s) => ({ key: s.key, expireAt: expiryFor(s.window) })),
@@ -107,9 +113,10 @@ export class AiQuotaService {
 
   async status(userId: string): Promise<{ tier: AiTier; quotas: QuotaView[] }> {
     const tier = await this.tierOf(userId);
-    const entries = (
-      Object.entries(AI_QUOTAS[tier]) as [AiFeature, readonly QuotaRule[]][]
-    ).flatMap(([feature, rules]) => this.slots(userId, rules).map((s) => ({ feature, ...s })));
+    const table = await this.table();
+    const entries = (Object.entries(table[tier]) as [AiFeature, readonly QuotaRule[]][]).flatMap(
+      ([feature, rules]) => this.slots(userId, rules).map((s) => ({ feature, ...s })),
+    );
     const counts = await this.deps.store.get(entries.map((e) => e.key));
     return {
       tier,

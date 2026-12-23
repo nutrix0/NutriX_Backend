@@ -10,6 +10,13 @@ import {
   MUSCLES,
   TRACKING_TYPES,
 } from '../../engine/workout/vocab.js';
+import {
+  cmsOwned,
+  contentHash,
+  importDecision,
+  importMeta,
+  NOT_CMS_OWNED,
+} from '../cms/cms-meta.js';
 import type { ExerciseModel } from './exercise.model.js';
 
 const Text = z
@@ -48,7 +55,22 @@ export const ExerciseContentSchema = z
         imageUrls: z.array(z.url()).default([]),
         videoUrl: z.url().optional(),
         license: z.string().min(1).max(120),
+        attribution: z.string().min(1).max(200).optional(),
       })
+      .strict()
+      .refine(
+        (m) =>
+          [m.thumbnailUrl, m.videoUrl, ...m.imageUrls]
+            .filter((u) => u !== undefined)
+            .every((u) => u.startsWith('https://')),
+        { error: 'media URLs must use https', path: ['imageUrls'] },
+      )
+      .refine(
+        (m) =>
+          !(m.thumbnailUrl || m.videoUrl || m.imageUrls.length) ||
+          (m.license !== 'none' && m.attribution !== undefined),
+        { error: 'media needs a licence (not "none") and an attribution', path: ['license'] },
+      )
       .optional(),
   })
   .strict()
@@ -73,6 +95,45 @@ export interface ImportReport {
   updated: number;
   unchanged: number;
   retired: number;
+  /** Slugs skipped because the live exercise was changed in the CMS (export it first). */
+  conflicts: string[];
+}
+
+/** Live-document fields for one content exercise (relations are resolved separately). */
+export function exerciseFields(e: ExerciseContent) {
+  const { regressions: _r, progressions: _p, alternatives: _a, media, ...fields } = e;
+  return { ...fields, media: media ?? { imageUrls: [], license: 'none' } };
+}
+
+/** Sets regression/progression/alternative ids from slugs (slugs that don't exist are dropped). */
+export async function resolveExerciseRelations(
+  model: ExerciseModel,
+  exercises: readonly ExerciseContent[],
+): Promise<void> {
+  if (!exercises.length) return;
+  const wanted = new Set<string>();
+  for (const e of exercises) {
+    wanted.add(e.slug);
+    for (const s of [...e.regressions, ...e.progressions, ...e.alternatives]) wanted.add(s);
+  }
+  const docs = await model.find({ slug: { $in: [...wanted] } }, { slug: 1 }).lean();
+  const idOf = new Map(docs.map((d) => [d.slug, d._id]));
+  const ids = (slugs: readonly string[]) =>
+    slugs.map((s) => idOf.get(s)).filter((id): id is NonNullable<typeof id> => id !== undefined);
+  await model.bulkWrite(
+    exercises.map((e) => ({
+      updateOne: {
+        filter: { slug: e.slug },
+        update: {
+          $set: {
+            regressionIds: ids(e.regressions),
+            progressionIds: ids(e.progressions),
+            alternativeIds: ids(e.alternatives),
+          },
+        },
+      },
+    })),
+  );
 }
 
 /** Checks a content file; returns human-readable problems (empty when importable). */
@@ -115,17 +176,24 @@ export async function importExercises(
 ): Promise<ImportReport> {
   const { problems, exercises } = checkExerciseFile(raw);
   if (problems.length) throw new Error(`Exercise file is invalid:\n${problems.join('\n')}`);
-  const report: ImportReport = { created: 0, updated: 0, unchanged: 0, retired: 0 };
+  const report: ImportReport = { created: 0, updated: 0, unchanged: 0, retired: 0, conflicts: [] };
+  const owned = await cmsOwned(model, 'slug');
+  const written: ExerciseContent[] = [];
 
   for (const e of exercises) {
-    const { regressions: _r, progressions: _p, alternatives: _a, media, ...fields } = e;
+    const hash = contentHash(e);
+    if (importDecision(owned.get(e.slug), hash) === 'conflict') {
+      report.conflicts.push(e.slug);
+      continue;
+    }
+    written.push(e);
     const res = await model.updateOne(
       { slug: e.slug },
       {
         $set: {
-          ...fields,
-          media: media ?? { imageUrls: [], license: 'none' },
+          ...exerciseFields(e),
           status: 'published',
+          cms: importMeta(hash),
           ...(opts.reviewedBy ? { reviewedBy: opts.reviewedBy } : {}),
         },
         $unset: { deletedAt: 1 },
@@ -144,30 +212,15 @@ export async function importExercises(
   }
 
   // Second pass: relations by id, now that every slug exists.
-  const docs = await model
-    .find({ slug: { $in: exercises.map((e) => e.slug) } }, { slug: 1 })
-    .lean();
-  const idOf = new Map(docs.map((d) => [d.slug, d._id]));
-  const ids = (slugs: readonly string[]) =>
-    slugs.map((s) => idOf.get(s)).filter((id): id is NonNullable<typeof id> => id !== undefined);
-  await model.bulkWrite(
-    exercises.map((e) => ({
-      updateOne: {
-        filter: { slug: e.slug },
-        update: {
-          $set: {
-            regressionIds: ids(e.regressions),
-            progressionIds: ids(e.progressions),
-            alternativeIds: ids(e.alternatives),
-          },
-        },
-      },
-    })),
-  );
+  await resolveExerciseRelations(model, written);
 
   if (opts.retireMissing) {
     const res = await model.updateMany(
-      { slug: { $nin: exercises.map((e) => e.slug) }, deletedAt: { $exists: false } },
+      {
+        slug: { $nin: exercises.map((e) => e.slug) },
+        deletedAt: { $exists: false },
+        ...NOT_CMS_OWNED,
+      },
       { $set: { deletedAt: new Date(), status: 'draft' } },
     );
     report.retired = res.modifiedCount;

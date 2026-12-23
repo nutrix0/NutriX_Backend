@@ -44,6 +44,10 @@ export const ErrorCode = {
   PURCHASE_IN_USE: 'PURCHASE_IN_USE',
   INVALID_SIGNATURE: 'INVALID_SIGNATURE',
   PAYMENT_PROVIDER_ERROR: 'PAYMENT_PROVIDER_ERROR',
+  MFA_REQUIRED: 'MFA_REQUIRED',
+  STEP_UP_REQUIRED: 'STEP_UP_REQUIRED',
+  PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
+  ADMIN_SESSION_EXPIRED: 'ADMIN_SESSION_EXPIRED',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL: 'INTERNAL',
 } as const;
@@ -108,6 +112,10 @@ const DEFAULT_TITLES: Record<ErrorCode, string> = {
   PURCHASE_IN_USE: 'This purchase belongs to another account',
   INVALID_SIGNATURE: 'Signature verification failed',
   PAYMENT_PROVIDER_ERROR: 'The payment provider could not be reached',
+  MFA_REQUIRED: 'Two-step verification required',
+  STEP_UP_REQUIRED: 'Confirm with your authenticator code first',
+  PASSWORD_CHANGE_REQUIRED: 'Set a new password first',
+  ADMIN_SESSION_EXPIRED: 'Admin session expired',
   SERVICE_UNAVAILABLE: 'Service temporarily unavailable',
   INTERNAL: 'Internal server error',
 };

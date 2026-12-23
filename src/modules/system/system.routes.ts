@@ -40,6 +40,9 @@ export const AppConfigResponse = z
       enabled: z.boolean(),
       message: z.string().nullable().describe('Localized via Accept-Language (en, hi)'),
     }),
+    features: z
+      .record(z.string(), z.boolean())
+      .describe('Feature flags set by staff; unknown flags are off'),
   })
   .meta({ id: 'AppConfig' });
 
@@ -82,6 +85,7 @@ export function configRouter(systemConfig: SystemConfigService) {
         enabled: config.maintenance.enabled,
         message: config.maintenance.message ? localize(config.maintenance.message, locale) : null,
       },
+      features: config.features,
     };
     res.set('Cache-Control', 'public, max-age=30').set('Vary', 'Accept-Language').json(body);
   });

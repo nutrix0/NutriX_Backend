@@ -40,6 +40,9 @@ export const DEFAULT_PREFERENCES: {
     weekly_report: { enabled: true, push: false, time: null },
     achievements: { enabled: true, push: false, time: null },
     coach: { enabled: true, push: false, time: null },
+    support: { enabled: true, push: false, time: null },
+    announcements: { enabled: true, push: false, time: null },
+    offers: { enabled: false, push: false, time: null },
   },
   quietHours: { start: '22:00', end: '07:00' },
 };
@@ -64,6 +67,8 @@ export interface NotifyInput {
   dedupKey?: string;
   /** Push now even inside quiet hours is never allowed; `deferPush: false` drops it instead. */
   deferPush?: boolean;
+  /** false: inbox only, never a push (e.g. promotions for people who didn't opt in). */
+  push?: boolean;
 }
 
 type PrefsPatch = {
@@ -255,7 +260,10 @@ export class NotificationService {
     const now = this.now();
     const local = localTimeIn(user.timezone ?? 'Asia/Kolkata', now);
     const quiet = inQuietHours(local.minuteOfDay, prefs.quietHours);
-    const hasTokens = pref.push && (await this.deps.tokens.exists({ userId: user._id })) !== null;
+    const hasTokens =
+      input.push !== false &&
+      pref.push &&
+      (await this.deps.tokens.exists({ userId: user._id })) !== null;
     let push: PushState = 'none';
     if (hasTokens) push = quiet ? (input.deferPush === false ? 'skipped' : 'deferred') : 'none';
     let doc: NotificationDoc;

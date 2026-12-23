@@ -40,9 +40,32 @@ import { CoachService } from './modules/coach/coach.service.js';
 import { Consent } from './modules/consents/consent.model.js';
 import { ConsentService } from './modules/consents/consent.service.js';
 import type { EmailOutbox } from './modules/email/email.outbox.js';
+import {
+  aiSettingsFrom,
+  buildAdminServices,
+  buildAnalyticsService,
+  buildConfigService,
+  type AdminServices,
+} from './modules/admin/admin.container.js';
+import {
+  ActivityDay,
+  AdminSession,
+  Feedback,
+  StaffSecurity,
+  SupportTicket,
+} from './modules/admin/admin.models.js';
 import { HealthProfile } from './modules/health/health-profile.model.js';
 import { HealthProfileService } from './modules/health/health-profile.service.js';
 import { LegalDocuments } from './modules/legal/legal-documents.js';
+import { buildAdapters } from './modules/cms/adapters.js';
+import { contentAuditFrom, type ContentAudit } from './modules/cms/audit.js';
+import { CmsService } from './modules/cms/cms.service.js';
+import {
+  HttpWebRevalidator,
+  NoopRevalidator,
+  type WebRevalidator,
+} from './modules/cms/revalidate.js';
+import { ContentRevision, ContentVersion } from './modules/cms/revision.model.js';
 import { DietContextService } from './modules/nutrition/diet-context.js';
 import { FoodLogEntry, WaterEntry } from './modules/nutrition/food-log.model.js';
 import { FoodLogService } from './modules/nutrition/food-log.service.js';
@@ -160,6 +183,9 @@ export type ServicesEnv = Pick<
   | 'PUSH_ENABLED'
   | 'EXPO_ACCESS_TOKEN'
   | 'WEB_BASE_URL'
+  | 'WEB_REVALIDATE_URL'
+  | 'WEB_REVALIDATE_SECRET'
+  | 'ADMIN_BASE_URL'
   | 'NODE_ENV'
   | 'RAZORPAY_KEY_ID'
   | 'RAZORPAY_KEY_SECRET'
@@ -202,6 +228,12 @@ export interface Adapters {
   entitlementCache?: EntitlementCache;
   /** AdMob SSV public keys. Default: fetched from Google. */
   admobKeys?: AdMobKeySource;
+  /** Sends a notification campaign in the background (BullMQ). Default: in-process. */
+  campaignJobs?: { enqueue(campaignId: string): Promise<void> };
+  /** CMS transition sink. Default: structured log lines. */
+  contentAudit?: ContentAudit;
+  /** Website revalidation after CMS publishes. Default: HTTP when configured, else none. */
+  webRevalidator?: WebRevalidator;
 }
 
 export interface Services {
@@ -238,6 +270,10 @@ export interface Services {
   ads: AdsService;
   adRewards: AdRewardService;
   legal: LegalDocuments;
+  /** Content CMS (Phase 10). */
+  cms: CmsService;
+  /** Admin core (Phase 10): staff auth, audit, users, billing, AI, config, campaigns, support. */
+  admin: AdminServices;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
   registerLimitPerHour: number;
@@ -360,6 +396,15 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     await targets.purgeHealthInfluenced(userId);
   });
 
+  // ----- Admin runtime settings (Phase 10): read by AI, ads and billing ----------------------
+  const adminEnvDefaults = {
+    aiDailyBudgetUsd: env.AI_DAILY_BUDGET_USD,
+    aiModelDefault: env.AI_MODEL_DEFAULT,
+    aiModelEscalation: env.AI_MODEL_ESCALATION,
+  };
+  const adminConfig = buildConfigService(adminEnvDefaults, logger, adapters.clock);
+  const analytics = buildAnalyticsService(logger, adapters.clock);
+
   // ----- AI (Phase 6): disabled unless an API key is configured --------------------------
   const aiProvider =
     adapters.aiProvider ??
@@ -370,15 +415,18 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
           maxRetries: env.AI_MAX_RETRIES,
         })
       : new DisabledProvider());
+  const aiBudget = new AiBudget({
+    store: adapters.aiCounters,
+    prefix: env.REDIS_KEY_PREFIX,
+    dailyBudgetUsd: env.AI_DAILY_BUDGET_USD,
+    budgetUsd: () => adminConfig.get('aiDailyBudget'),
+  });
   const ai = new AiService({
     provider: aiProvider,
-    budget: new AiBudget({
-      store: adapters.aiCounters,
-      prefix: env.REDIS_KEY_PREFIX,
-      dailyBudgetUsd: env.AI_DAILY_BUDGET_USD,
-    }),
+    budget: aiBudget,
     ledger: AiUsage,
     logger,
+    settings: aiSettingsFrom(adminConfig, adminEnvDefaults),
   });
   // ----- Billing (Phase 9): who has Premium decides AI quotas and ads ---------------------------
   const entitlements = new EntitlementService({
@@ -392,6 +440,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     store: adapters.aiCounters,
     prefix: env.REDIS_KEY_PREFIX,
     tierOf: (userId) => entitlements.tierOf(userId),
+    rules: () => adminConfig.get('aiQuotas'),
   });
   const inProcessJobs: AiJobQueue = {
     enqueue: (jobId) => {
@@ -579,11 +628,13 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     playAccountKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'play-account-id'),
     subjectPepper: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'privacy-subject'),
     aiEnabled: () => ai.configured,
+    highlightPlanId: () => adminConfig.peek('billingDisplay').highlightPlanId,
     logger,
     ...(adapters.clock ? { now: adapters.clock } : {}),
   });
   const ads = new AdsService({
     entitlements,
+    overrides: () => adminConfig.get('ads'),
     settings: {
       enabled: env.ADS_ENABLED,
       production: env.NODE_ENV === 'production',
@@ -604,12 +655,13 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     ...(adapters.clock ? { now: adapters.clock } : {}),
   });
 
+  const hasher = new PasswordHasher({
+    memoryCostKiB: env.PASSWORD_HASH_MEMORY_KIB,
+    timeCost: env.PASSWORD_HASH_TIME_COST,
+  });
   const auth = new AuthService({
     users: User,
-    hasher: new PasswordHasher({
-      memoryCostKiB: env.PASSWORD_HASH_MEMORY_KIB,
-      timeCost: env.PASSWORD_HASH_TIME_COST,
-    }),
+    hasher,
     tokens,
     sessions,
     codes: new AuthCodeService(AuthCode, deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'auth-codes')),
@@ -630,6 +682,7 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
           { scheduledFor: 1 },
         ).lean<{ scheduledFor: Date }>()
       )?.scheduledFor ?? null,
+    onActivity: (userId) => analytics.recordActivity(userId),
   });
 
   // ----- Privacy (Phase 8): data export and account erasure (DPDP) ----------------------------
@@ -709,6 +762,17 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
       },
     },
     { name: 'deletion links', collections: ['deletion_link_tokens'], run: byUser(m(DeletionLink)) },
+    {
+      name: 'support',
+      collections: ['support_tickets', 'feedback'],
+      run: byUser(m(SupportTicket), m(Feedback)),
+    },
+    { name: 'activity days', collections: ['activity_days'], run: byUser(m(ActivityDay)) },
+    {
+      name: 'staff security',
+      collections: ['staff_security', 'admin_sessions'],
+      run: byUser(m(StaffSecurity), m(AdminSession)),
+    },
     // Crypto-shredding last: anything encrypted that survives anywhere (backups) is unreadable.
     { name: 'encryption key', collections: ['user_keys'], run: (id) => cipher.destroyKey(id) },
   ];
@@ -761,6 +825,20 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     section('payments', 'payments', Payment),
     section('premiumGrants', 'entitlement_grants', EntitlementGrant),
     section('adCredits', 'ad_credits', AdCredit),
+    section('supportTickets', 'support_tickets', SupportTicket, (d) => {
+      const msgs = Array.isArray(d.messages)
+        ? (d.messages as { author: string; body: string; internal?: boolean; at: Date }[])
+        : [];
+      const { messages: _m, assigneeId: _a, ...rest } = clean(d) as Record<string, unknown>;
+      return {
+        ...rest,
+        messages: msgs
+          .filter((x) => !x.internal)
+          .map((x) => ({ author: x.author, body: x.body, at: x.at })),
+      };
+    }),
+    section('feedback', 'feedback', Feedback),
+    section('activeDays', 'activity_days', ActivityDay),
   ];
   const privacy = new PrivacyService({
     users: User,
@@ -778,6 +856,86 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     linkKey: deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'deletion-links'),
     webBaseUrl: env.WEB_BASE_URL,
     onDeletionScheduled: (userId) => billing.onDeletionScheduled(userId),
+    logger,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
+  });
+
+  // ----- Admin core (Phase 10) -------------------------------------------------------------
+  const admin = buildAdminServices({
+    masterKey: env.DATA_ENCRYPTION_MASTER_KEY,
+    adminBaseUrl: env.ADMIN_BASE_URL,
+    webBaseUrl: env.WEB_BASE_URL,
+    config: adminConfig,
+    analytics,
+    sessions,
+    tokens,
+    hasher,
+    throttle: adapters.throttle,
+    cipher,
+    consents,
+    profiles,
+    outbox: adapters.outbox,
+    transaction,
+    entitlements,
+    privacy,
+    billing,
+    notifications,
+    aiService: ai,
+    aiBudget,
+    aiConfigured: () => ai.configured,
+    activityCollections: {
+      foodLogEntries: FoodLogEntry,
+      waterEntries: WaterEntry,
+      workoutSessions: WorkoutSession,
+      bodyMetrics: BodyMetric,
+      sleepLogs: SleepLog,
+      stepLogs: StepLog,
+      coachMessages: CoachMessage,
+      mealPlans: MealPlan,
+      workoutPlans: WorkoutPlan,
+      supportTickets: SupportTicket,
+    },
+    ...(adapters.campaignJobs
+      ? { enqueueCampaign: adapters.campaignJobs.enqueue.bind(adapters.campaignJobs) }
+      : {
+          enqueueCampaign: (id: string) => {
+            setImmediate(() => {
+              void admin.campaigns.send(id).catch(() => undefined);
+            });
+            return Promise.resolve();
+          },
+        }),
+    logger,
+    ...(adapters.clock ? { now: adapters.clock } : {}),
+  });
+
+  // ----- Content CMS (Phase 10) -------------------------------------------------------------
+  const legal = new LegalDocuments();
+  const cms = new CmsService({
+    revisions: ContentRevision,
+    versions: ContentVersion,
+    adapters: buildAdapters({
+      exercises: Exercise,
+      foods: Food,
+      recipes: Recipe,
+      achievements: Achievement,
+    }),
+    transaction: mongooseTransaction,
+    audit: adapters.contentAudit ?? contentAuditFrom(admin.audit),
+    revalidator:
+      adapters.webRevalidator ??
+      (env.WEB_REVALIDATE_URL && env.WEB_REVALIDATE_SECRET
+        ? new HttpWebRevalidator({
+            url: env.WEB_REVALIDATE_URL,
+            secret: env.WEB_REVALIDATE_SECRET,
+            logger,
+          })
+        : NoopRevalidator),
+    onLiveChange: (type) => {
+      if (type === 'exercises') exercises.invalidate();
+      if (type === 'foods' || type === 'recipes') foods.invalidate();
+    },
+    legal,
     logger,
     ...(adapters.clock ? { now: adapters.clock } : {}),
   });
@@ -815,7 +973,9 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     billing,
     ads,
     adRewards,
-    legal: new LegalDocuments(),
+    legal,
+    cms,
+    admin,
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),
     registerLimitPerHour: env.AUTH_REGISTER_LIMIT_PER_HOUR,

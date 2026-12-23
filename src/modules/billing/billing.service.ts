@@ -114,6 +114,8 @@ export interface BillingServiceDeps {
   /** Pepper for the hash that replaces user ids on erased accounts' payment records. */
   subjectPepper: Buffer;
   aiEnabled: () => boolean;
+  /** Admin setting (billing.display): the plan pricing screens highlight. */
+  highlightPlanId?: () => PlanId | null;
   logger: Logger;
   now?: () => Date;
 }
@@ -346,6 +348,7 @@ export class BillingService {
           },
         };
       }),
+      highlightPlanId: this.deps.highlightPlanId?.() ?? 'premium_yearly',
       benefits: premiumBenefits(this.deps.aiEnabled()),
       taxNote: {
         en: 'Prices include GST.',
@@ -1032,6 +1035,28 @@ export class BillingService {
     return { checked: subs.length, failed };
   }
 
+  /** Admin: re-fetch one subscription from its store now (manual reconcile). */
+  async resync(subscriptionId: string): Promise<SubscriptionDoc | null> {
+    if (!Types.ObjectId.isValid(subscriptionId)) throw errors.notFound();
+    const s = await this.deps.subscriptions.findById(subscriptionId).lean<SubscriptionDoc>();
+    if (!s) throw errors.notFound();
+    try {
+      if (s.provider === 'razorpay') {
+        this.razorpay();
+        await this.syncRazorpay(s.externalId);
+      } else {
+        if (!this.deps.play.configured || !s.purchaseToken) {
+          throw errors.unavailable('Google Play is not configured on this server.');
+        }
+        await this.syncPlay(s.purchaseToken, null);
+      }
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      this.providerError(err, 'resync');
+    }
+    return this.deps.subscriptions.findById(subscriptionId).lean<SubscriptionDoc>();
+  }
+
   /** Admin: refund a web payment in full or in part (Razorpay). Play refunds are in Play Console. */
   async refund(
     paymentId: string,
@@ -1065,14 +1090,20 @@ export class BillingService {
   }
 
   /** Admin: give Premium for a number of days (support, testers). */
-  async grant(userId: string, input: { days: number; reason: string; grantedBy: string }) {
+  async grant(
+    userId: string,
+    input: { days?: number; endsAt?: Date; reason: string; grantedBy: string },
+  ) {
     const now = this.now();
+    const endsAt = input.endsAt ?? new Date(now.getTime() + (input.days ?? 0) * DAY_MS);
+    if (endsAt.getTime() <= now.getTime())
+      throw errors.conflict('The end date must be in the future.');
     const doc = await this.deps.grants.create({
       userId: oid(userId),
       reason: input.reason,
       grantedBy: input.grantedBy,
       startsAt: now,
-      endsAt: new Date(now.getTime() + input.days * DAY_MS),
+      endsAt,
       createdAt: now,
     });
     await this.deps.entitlements.invalidate(userId);

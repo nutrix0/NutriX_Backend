@@ -17,6 +17,7 @@ import {
   type Muscle,
   type TrackingType,
 } from '../../engine/workout/vocab.js';
+import { cmsMetaSchema, type CmsMeta } from '../cms/cms-meta.js';
 
 export const EXERCISE_STATUSES = ['draft', 'published'] as const;
 export type ExerciseStatus = (typeof EXERCISE_STATUSES)[number];
@@ -48,12 +49,14 @@ const exerciseSchema = new Schema(
       imageUrls: { type: [String], default: [] },
       videoUrl: String,
       license: { type: String, required: true, default: 'none' },
+      attribution: String,
     },
     regressionIds: { type: [Schema.Types.ObjectId], default: [] },
     progressionIds: { type: [Schema.Types.ObjectId], default: [] },
     alternativeIds: { type: [Schema.Types.ObjectId], default: [] },
     status: { type: String, enum: EXERCISE_STATUSES, required: true, default: 'draft' },
     reviewedBy: String,
+    cms: { type: cmsMetaSchema, required: false },
     deletedAt: Date,
     schemaVersion: { type: Number, required: true, default: 1 },
   },
@@ -94,12 +97,19 @@ export interface ExerciseDoc {
   instructions: Text[];
   cues: Text[];
   commonMistakes: Text[];
-  media: { thumbnailUrl?: string; imageUrls: string[]; videoUrl?: string; license: string };
+  media: {
+    thumbnailUrl?: string;
+    imageUrls: string[];
+    videoUrl?: string;
+    license: string;
+    attribution?: string;
+  };
   regressionIds: Types.ObjectId[];
   progressionIds: Types.ObjectId[];
   alternativeIds: Types.ObjectId[];
   status: ExerciseStatus;
   reviewedBy?: string;
+  cms?: CmsMeta;
   deletedAt?: Date;
   updatedAt: Date;
 }

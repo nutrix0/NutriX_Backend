@@ -12,6 +12,8 @@ export class AiBudget {
       store: AiCounterStore;
       prefix: string;
       dailyBudgetUsd: number;
+      /** Admin setting (ai.dailyBudgetUsd); falls back to dailyBudgetUsd. */
+      budgetUsd?: () => Promise<number>;
       now?: () => Date;
     },
   ) {}
@@ -30,8 +32,13 @@ export class AiBudget {
     return spent ?? 0;
   }
 
+  async budgetMicroUsd(): Promise<number> {
+    const usd = this.deps.budgetUsd ? await this.deps.budgetUsd() : this.deps.dailyBudgetUsd;
+    return Math.round(usd * 1_000_000);
+  }
+
   async exhausted(): Promise<boolean> {
-    return (await this.spentTodayMicroUsd()) >= this.dailyBudgetMicroUsd;
+    return (await this.spentTodayMicroUsd()) >= (await this.budgetMicroUsd());
   }
 
   async add(microUsd: number): Promise<void> {

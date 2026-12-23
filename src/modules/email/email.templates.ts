@@ -34,7 +34,21 @@ export type EmailMessage =
       data: { scheduledFor: string; manageUrl: string };
     }
   | { template: 'deletion_cancelled'; to: string; locale: Locale; data: { at: string } }
-  | { template: 'account_erased'; to: string; locale: Locale; data: { at: string } };
+  | { template: 'account_erased'; to: string; locale: Locale; data: { at: string } }
+  | {
+      template: 'staff_invite';
+      to: string;
+      locale: Locale;
+      /** role: staff role name; url: single-use link to set a password; ttlHours: link lifetime. */
+      data: { role: string; url: string; ttlHours: number };
+    }
+  | {
+      template: 'support_reply';
+      to: string;
+      locale: Locale;
+      /** number: ticket number; subject: the ticket subject; url: where to read the reply. */
+      data: { number: number; subject: string; url: string };
+    };
 
 export interface RenderedEmail {
   subject: string;
@@ -221,5 +235,35 @@ export function renderEmail(message: EmailMessage): RenderedEmail {
             'As you asked, your NutriX account and all the data linked to it have been permanently deleted.',
             "This is the last email we'll send to this address. Thank you for using NutriX.",
           ]);
+    case 'staff_invite': {
+      const { role, url, ttlHours } = message.data;
+      return hi
+        ? plain('NutriX एडमिन में आमंत्रण', [
+            `आपको NutriX एडमिन डैशबोर्ड में "${role}" भूमिका के साथ जोड़ा गया है।`,
+            'पासवर्ड सेट करने के लिए नीचे दिए बटन पर टैप करें। फिर साइन इन करके ऑथेंटिकेटर ऐप से दो-चरणीय सत्यापन चालू करें।',
+            { link: url, label: 'पासवर्ड सेट करें' },
+            `यह लिंक ${ttlHours} घंटे तक और केवल एक बार काम करेगा। अगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।`,
+          ])
+        : plain("You've been invited to NutriX Admin", [
+            `You've been given the "${role}" role on the NutriX admin dashboard.`,
+            'Set your password with the button below, then sign in and turn on two-step verification with an authenticator app.',
+            { link: url, label: 'Set your password' },
+            `The link works once, for ${ttlHours} hours. If you weren't expecting this, ignore this email.`,
+          ]);
+    }
+    case 'support_reply': {
+      const { number, subject, url } = message.data;
+      return hi
+        ? plain(`आपके सहायता अनुरोध #${number} का जवाब`, [
+            `NutriX सहायता ने आपके अनुरोध "${subject}" का जवाब दिया है।`,
+            'जवाब पढ़ने और उत्तर देने के लिए ऐप या वेबसाइट में सहायता खोलें।',
+            { link: url, label: 'जवाब पढ़ें' },
+          ])
+        : plain(`Reply to your support request #${number}`, [
+            `NutriX support replied to your request "${subject}".`,
+            'Open Support in the app or on the website to read it and reply.',
+            { link: url, label: 'Read the reply' },
+          ]);
+    }
   }
 }

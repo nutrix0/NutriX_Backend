@@ -20,6 +20,8 @@ export const PERMISSIONS = [
   'subscriptions:read',
   'subscriptions:refund',
   'content:write',
+  /** Approve and publish content drafts, retire and restore live content (four-eyes reviewer). */
+  'content:publish',
   'ai:costs:read',
   'config:write',
   'support:tickets',
@@ -40,6 +42,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'subscriptions:read',
     'subscriptions:refund',
     'content:write',
+    'content:publish',
     'ai:costs:read',
     'config:write',
     'support:tickets',

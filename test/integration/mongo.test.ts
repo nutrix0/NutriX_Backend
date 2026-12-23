@@ -123,6 +123,7 @@ describe('GET /v1/config/app against MongoDB', () => {
     expect(res.body).toEqual({
       android: { minVersion: '1.0.0', latestVersion: '1.0.0' },
       maintenance: { enabled: true, message: 'अपग्रेड हो रहा है' },
+      features: {},
     });
   });
 });

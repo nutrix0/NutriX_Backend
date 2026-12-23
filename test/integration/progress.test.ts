@@ -306,7 +306,7 @@ describe('migration 20261230000000-progress and badge content', () => {
 
   it('imports badges idempotently and rejects bad content', async () => {
     const again = await importAchievements(Achievement, RAW_ACHIEVEMENTS);
-    expect(again).toEqual({ created: 0, updated: 0, unchanged: 23, deactivated: 0 });
+    expect(again).toEqual({ created: 0, updated: 0, unchanged: 23, deactivated: 0, conflicts: [] });
     const docs = await Achievement.find({ active: true }).lean();
     expect(docs).toHaveLength(23);
     expect(docs.every((d) => d.title.hi && d.description.hi)).toBe(true);

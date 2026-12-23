@@ -14,6 +14,8 @@ export const QueueName = {
   privacy: 'privacy',
   /** Billing: subscription reconciliation with Razorpay and Google Play (every 6 hours). */
   billing: 'billing',
+  /** Admin: nightly analytics roll-up, notification campaigns (scheduler every 5 min). */
+  admin: 'admin',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

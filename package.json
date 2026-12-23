@@ -30,9 +30,12 @@
     "content:exercises": "tsx --env-file-if-exists=.env scripts/import-exercises.ts",
     "content:nutrition": "tsx --env-file-if-exists=.env scripts/import-nutrition.ts",
     "content:achievements": "tsx --env-file-if-exists=.env scripts/import-achievements.ts",
+    "content:export": "tsx --env-file-if-exists=.env scripts/export-content.ts",
     "content:foods:build": "tsx scripts/build-foods.ts",
     "content:nutrition:check": "tsx scripts/check-nutrition.ts",
     "billing:razorpay:plans": "tsx --env-file-if-exists=.env scripts/billing-razorpay-plans.ts",
+    "admin:create": "tsx --env-file-if-exists=.env scripts/admin-create.ts",
+    "analytics:backfill": "tsx --env-file-if-exists=.env scripts/analytics-backfill.ts",
     "evals": "vitest run --config vitest.evals.config.ts"
   },
   "dependencies": {

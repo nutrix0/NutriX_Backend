@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import type { Logger } from '../core/logger.js';
 import type { AiBudget } from './budget.js';
-import { costMicroUsd } from './prices.js';
+import { costMicroUsd, type ModelPrice } from './prices.js';
 import {
   AiCallError,
   AiUnavailableError,
@@ -16,6 +16,13 @@ import {
 import type { AiOutcome, AiUsageModel } from './usage.model.js';
 
 export type AiUnavailableReason = 'not_configured' | 'budget_exhausted';
+
+export interface AiRuntimeSettings {
+  killSwitch(): Promise<boolean>;
+  /** Synchronous (cached) price table, or undefined for the built-in one. */
+  prices(): Readonly<Record<string, ModelPrice>> | undefined;
+  resolveModel(model: string): Promise<string>;
+}
 
 export interface AiCallMeta {
   promptVersion: string;
@@ -37,6 +44,8 @@ export class AiService {
       budget: AiBudget;
       ledger: AiUsageModel;
       logger: Logger;
+      /** Admin settings: kill switch, prices and model routing (ai.* in system config). */
+      settings?: AiRuntimeSettings;
       now?: () => Date;
     },
   ) {}
@@ -52,8 +61,16 @@ export class AiService {
   /** Why AI can't be used right now, or null when it can. */
   async unavailableReason(): Promise<AiUnavailableReason | null> {
     if (!this.deps.provider.configured) return 'not_configured';
+    // The admin kill switch makes AI behave exactly as if it weren't configured.
+    if (await this.deps.settings?.killSwitch()) return 'not_configured';
     if (await this.deps.budget.exhausted()) return 'budget_exhausted';
     return null;
+  }
+
+  /** Applies the admin model routing (default/escalation model swap). */
+  private async routed<R extends { model: string }>(req: R): Promise<R> {
+    const model = this.deps.settings ? await this.deps.settings.resolveModel(req.model) : req.model;
+    return model === req.model ? req : { ...req, model };
   }
 
   private async gate(): Promise<void> {
@@ -76,7 +93,7 @@ export class AiService {
     refusalCategory?: string | null | undefined;
     startedAt: number;
   }): Promise<number> {
-    const cost = costMicroUsd(entry.model, entry.usage);
+    const cost = costMicroUsd(entry.model, entry.usage, this.deps.settings?.prices());
     try {
       await this.deps.budget.add(cost);
       await this.deps.ledger.create({
@@ -103,8 +120,9 @@ export class AiService {
     return cost;
   }
 
-  async generate<T>(req: StructuredRequest<T>, meta: AiCallMeta): Promise<StructuredResult<T>> {
+  async generate<T>(input: StructuredRequest<T>, meta: AiCallMeta): Promise<StructuredResult<T>> {
     await this.gate();
+    const req = await this.routed(input);
     const startedAt = this.now().getTime();
     try {
       const result = await this.deps.provider.generateStructured(req);
@@ -140,8 +158,13 @@ export class AiService {
   }
 
   /** Streams a chat answer; the final `done` event is metered like any other call. */
-  async *chat(req: ChatRequest, meta: AiCallMeta, signal?: AbortSignal): AsyncIterable<ChatEvent> {
+  async *chat(
+    input: ChatRequest,
+    meta: AiCallMeta,
+    signal?: AbortSignal,
+  ): AsyncIterable<ChatEvent> {
     await this.gate();
+    const req = await this.routed(input);
     const startedAt = this.now().getTime();
     let finished = false;
     try {

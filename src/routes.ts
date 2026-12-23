@@ -9,8 +9,12 @@ import {
   registerBearerAuth,
   type ApiRegistry,
 } from './core/openapi/registry.js';
+import { adminRouter, registerAdminOpenApi } from './modules/admin/admin.routes.js';
+import { registerSupportOpenApi, supportRouter } from './modules/admin/support.routes.js';
 import { authRouter, registerAuthOpenApi } from './modules/auth/auth.routes.js';
 import { billingRouter, registerBillingOpenApi } from './modules/billing/billing.routes.js';
+import { cmsRouter, registerCmsOpenApi } from './modules/cms/cms.routes.js';
+import { adminGuardFrom } from './modules/cms/guard.js';
 import { coachRouter, registerCoachOpenApi } from './modules/coach/coach.routes.js';
 import { consentRouter, registerConsentOpenApi } from './modules/consents/consent.routes.js';
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
@@ -55,6 +59,9 @@ export function buildApiRegistry(): ApiRegistry {
   registerPrivacyOpenApi(registry);
   registerSitemapOpenApi(registry);
   registerBillingOpenApi(registry);
+  registerCmsOpenApi(registry);
+  registerAdminOpenApi(registry);
+  registerSupportOpenApi(registry);
   return registry;
 }
 
@@ -72,6 +79,15 @@ export function buildV1Router(deps: V1Dependencies): Router {
   const s = deps.services;
   if (s) {
     router.use(legalRouter(s.legal));
+    // Staff content management. adminGuardFrom is the single place to tighten staff access
+    // (e.g. require an MFA-verified admin session) for every CMS route.
+    router.use(
+      cmsRouter({
+        cms: s.cms,
+        // Same bar as every other admin route: an MFA-verified, unexpired admin session.
+        adminGuard: adminGuardFrom(s.requireAuth, [s.admin.staffAuth.guard(s.hashIp)]),
+      }),
+    );
     router.use(
       sitemapRouter({
         exercises: Exercise as unknown as Model<object>,
@@ -90,6 +106,22 @@ export function buildV1Router(deps: V1Dependencies): Router {
       }),
     );
     router.use(meRouter({ auth: s.auth, requireAuth: s.requireAuth }));
+    // Staff dashboard API (/v1/admin/*, /v1/auth/mfa/*): TOTP sessions, permissions, audit.
+    router.use(
+      adminRouter({
+        services: s.admin,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+        hashIp: s.hashIp,
+      }),
+    );
+    router.use(
+      supportRouter({
+        support: s.admin.support,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+      }),
+    );
     router.use(
       privacyRouter({
         privacy: s.privacy,

@@ -76,6 +76,8 @@ export interface AuthServiceDeps {
   deletionScheduledFor?: (userId: string) => Promise<Date | null>;
   /** Free or Premium (billing module); everyone is free without it. */
   entitlementSummary?: (userId: string) => Promise<EntitlementSummary>;
+  /** Called on sign-in and token refresh (analytics: daily active users). Never blocks auth. */
+  onActivity?: (userId: string) => Promise<void>;
 }
 
 function parseDob(dob: string): Date {
@@ -172,6 +174,7 @@ export class AuthService {
       role: user.role,
     });
     await this.deps.users.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+    this.activity(userId);
     return {
       tokenType: 'Bearer',
       accessToken: access.token,
@@ -404,6 +407,7 @@ export class AuthService {
       sessionId: rotated.sessionId,
       role: user.role,
     });
+    this.activity(rotated.userId);
     return {
       tokenType: 'Bearer',
       accessToken: access.token,
@@ -412,6 +416,12 @@ export class AuthService {
       refreshTokenExpiresAt: rotated.refreshExpiresAt.toISOString(),
       deletionScheduledFor: (await this.deletionDate(user))?.toISOString() ?? null,
     };
+  }
+
+  private activity(userId: string) {
+    void this.deps.onActivity?.(userId).catch((err: unknown) => {
+      this.deps.logger.warn({ err, userId }, 'could not record activity');
+    });
   }
 
   async logout(refreshToken: string): Promise<void> {

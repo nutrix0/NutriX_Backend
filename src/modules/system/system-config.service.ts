@@ -19,17 +19,24 @@ export const APP_CONFIG_KEYS = {
     key: 'app.maintenance',
     schema: z.object({ enabled: z.boolean(), message: Localized.nullable() }),
   },
+  /** Staff-controlled feature flags (admin dashboard → Settings). */
+  features: {
+    key: 'features.flags',
+    schema: z.record(z.string().regex(/^[a-z][a-z0-9_.]{1,59}$/), z.boolean()),
+  },
 } as const;
 
 export interface AppConfig {
   android: { minVersion: string; latestVersion: string };
   maintenance: { enabled: boolean; message: LocalizedText | null };
+  features: Record<string, boolean>;
 }
 
 /** Used when a key is missing or invalid. Migration 20261222000000 seeds the same values. */
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   android: { minVersion: '1.0.0', latestVersion: '1.0.0' },
   maintenance: { enabled: false, message: null },
+  features: {},
 };
 
 export interface SystemConfigServiceOptions {
@@ -86,6 +93,7 @@ export class SystemConfigService {
         ),
       },
       maintenance: read(APP_CONFIG_KEYS.maintenance, APP_CONFIG_DEFAULTS.maintenance),
+      features: read(APP_CONFIG_KEYS.features, APP_CONFIG_DEFAULTS.features),
     };
     this.cache = { value, expiresAt: this.now() + this.cacheTtlMs };
     return value;

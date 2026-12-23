@@ -7,7 +7,8 @@
  * Fails loudly if a source's fdcId doesn't exist or its description doesn't contain `expect`.
  * Output is deterministic (source order, fixed rounding) and Prettier-formatted.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { format } from 'prettier';
 import type { Nutrients } from '../src/engine/nutrition/nutrients.js';
@@ -196,6 +197,27 @@ for (const s of sources) {
 if (errors.length) {
   console.error(`✗ ${errors.length} problem(s):\n${errors.join('\n')}`);
   process.exit(1);
+}
+// foods.json can hold changes made in the CMS (written back by `npm run content:export`) that
+// food-sources.json doesn't produce. Never drop them silently.
+if (existsSync(outFile) && !args.includes('--overwrite')) {
+  const previous = new Map(
+    (JSON.parse(readFileSync(outFile, 'utf8')) as FoodContent[]).map((f) => [f.slug, f]),
+  );
+  const nextSlugs = new Set(built.map((f) => f.slug));
+  const differs = [
+    ...built.filter((f) => previous.has(f.slug) && !isDeepStrictEqual(previous.get(f.slug), f)),
+    ...[...previous.values()].filter((f) => !nextSlugs.has(f.slug)),
+  ].map((f) => f.slug);
+  if (differs.length) {
+    console.error(
+      `✗ ${differs.length} food(s) in ${path.basename(outFile)} differ from what the sources build:\n  ` +
+        differs.join(', ') +
+        '\nThese are usually CMS edits exported with content:export. Mirror them into ' +
+        'food-sources.json, or re-run with --overwrite to discard them.',
+    );
+    process.exit(1);
+  }
 }
 writeFileSync(outFile, await format(JSON.stringify(built), { parser: 'json', printWidth: 100 }));
 const grades = built.reduce<Record<string, number>>(

@@ -45,7 +45,12 @@ export class SessionService {
     private readonly logger: Logger,
   ) {}
 
-  async create(userId: string, ctx: ClientContext) {
+  /** `ttl` shortens the session (admin sessions: 8 hours, no sliding beyond it). */
+  async create(
+    userId: string,
+    ctx: ClientContext,
+    ttl?: { refreshMs: number; absoluteMs: number },
+  ) {
     const now = new Date();
     const refreshToken = newRefreshToken();
     const session = await this.model.create({
@@ -55,8 +60,10 @@ export class SessionService {
       userAgent: ctx.userAgent?.slice(0, 300),
       ipHash: ctx.ipHash,
       lastUsedAt: now,
-      expiresAt: new Date(now.getTime() + this.config.refreshTtlDays * DAY_MS),
-      absoluteExpiresAt: new Date(now.getTime() + this.config.absoluteTtlDays * DAY_MS),
+      expiresAt: new Date(now.getTime() + (ttl?.refreshMs ?? this.config.refreshTtlDays * DAY_MS)),
+      absoluteExpiresAt: new Date(
+        now.getTime() + (ttl?.absoluteMs ?? this.config.absoluteTtlDays * DAY_MS),
+      ),
     });
     return { sessionId: session._id.toString(), refreshToken, refreshExpiresAt: session.expiresAt };
   }

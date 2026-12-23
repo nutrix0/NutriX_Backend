@@ -56,6 +56,10 @@ const PlansResponse = z
         }),
       }),
     ),
+    highlightPlanId: z
+      .enum(PLAN_IDS)
+      .nullable()
+      .describe('The plan pricing screens should highlight (staff setting), or null'),
     benefits: z.array(
       Localized.extend({
         key: z.string(),

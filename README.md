@@ -11,6 +11,31 @@ Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, 
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
 
+## What's in Phase 10 (admin core)
+
+| Area          | What exists                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Staff sign-in | Password + TOTP (RFC 6238, recovery codes, replay protection) for every staff role; admin sessions 30 min idle / 8 h; step-up for sensitive actions |
+| Users         | Exact email/id search, filters, masked PII with audited reveal, suspend, force sign-out, Premium grants, role changes, deletion on behalf           |
+| Billing       | Subscriptions and payments across Razorpay and Play, partial/full Razorpay refunds, manual reconcile                                                |
+| Settings      | Typed, versioned settings with rollback: feature flags (in `/v1/config/app`), ads, plan highlight, AI kill switch, quotas, budget, prices, routing  |
+| Messaging     | Segmented campaigns (inbox; push only with opt-in and marketing consent), support tickets and in-app feedback                                       |
+| Insight       | Nightly analytics roll-up (DAU/WAU/MAU, funnel, conversions, MRR, churn, AI spend), AI usage with pseudonymous top users, hash-chained audit log    |
+
+How it works: [docs/admin.md](docs/admin.md), [ADR 0012](docs/adr/0012-staff-mfa-admin-sessions-and-hash-chained-audit.md). First super admin: `npm run admin:create -- --email you@example.com --role super_admin --dob 1990-01-31`.
+
+## What's in Phase 10 (content CMS)
+
+| Area     | What exists                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content  | `/v1/admin/content/*` for exercises, foods, recipes and badges: drafts, review queue, diff, history; legal document versions read-only                                                      |
+| Workflow | Draft → submit → publish by a different person (`content:publish`, admins only), reject with comments, retire/restore, `ETag`/`If-Match`, audit log                                         |
+| Checks   | The importers' validation and engine checks; recipe nutrition and diet/allergen flags computed; review note required for safety-relevant changes                                            |
+| Publish  | Live at once (library caches invalidated, content versions bumped), optional signed website revalidation webhook                                                                            |
+| Files    | Imports skip CMS-owned items (reported as conflicts); `npm run content:export` writes CMS changes back to `content/*.json` ([ADR 0013](docs/adr/0013-cms-revisions-and-import-handback.md)) |
+
+How it works: [docs/cms.md](docs/cms.md).
+
 ## What's in Phase 9
 
 | Area         | What exists                                                                                                                                         |
@@ -205,6 +230,9 @@ The compose stack uses its own local MongoDB; from `.env` it only reads the gene
 | `npm run content:exercises` (`-- --check` to only validate)                        | Import `content/exercises.json` into the `.env` database     |
 | `npm run content:nutrition` (`-- --check` to only validate)                        | Import foods and recipes into the `.env` database            |
 | `npm run content:nutrition:check`                                                  | Validate `content/foods.json` and `content/recipes.json`     |
+| `npm run content:export` (`-- --check` to only list)                               | Write CMS-published content back to `content/*.json`         |
+| `npm run admin:create -- --email X --role super_admin [--dob …] [--out FILE]`      | Create or promote a staff account; temporary password once   |
+| `npm run analytics:backfill -- --from YYYY-MM-DD [--to …]`                         | Recompute the daily analytics roll-up for a range            |
 
 To also run the Redis and SMTP integration tests locally:
 
@@ -277,6 +305,8 @@ How a module is structured, and the rules between modules, are in [docs/architec
 - [docs/workouts.md](docs/workouts.md): exercise library, plan builder, validator, progression and offline sync
 - [docs/architecture.md](docs/architecture.md): request lifecycle, module pattern, process roles
 - [docs/billing.md](docs/billing.md): Premium, Razorpay and Play setup, entitlement rules, receipts, ads
+- [docs/cms.md](docs/cms.md): content CMS workflow, roles, validation, media policy, import/export
+- [docs/admin.md](docs/admin.md): staff sign-in (TOTP), roles, users, refunds, settings, campaigns, support, analytics, audit
 - [docs/api.md](docs/api.md): API conventions (errors, validation, rate limits, localization) and current endpoints
 - [docs/deployment.md](docs/deployment.md): Docker image, environments, migrations, production checklist
 - [docs/adr/](docs/adr/): architecture decision records

@@ -73,8 +73,22 @@ export interface AdsConfig {
 
 const isTestUnit = (unit: string) => unit.startsWith('ca-app-pub-3940256099942544/');
 
+/** Staff settings (system config `ads.settings`); they can only switch ads off, never on a blocked screen. */
+export interface AdsRuntimeOverrides {
+  enabled: boolean;
+  placements: Record<AdPlacement, boolean>;
+  maxPerScreen: number;
+  minRefreshSeconds: number;
+}
+
 export class AdsService {
-  constructor(private readonly deps: { settings: AdsSettings; entitlements: EntitlementService }) {}
+  constructor(
+    private readonly deps: {
+      settings: AdsSettings;
+      entitlements: EntitlementService;
+      overrides?: () => Promise<AdsRuntimeOverrides>;
+    },
+  ) {}
 
   /** Test units in production would serve no real ads: treat them as not configured. */
   private get usable(): boolean {
@@ -84,8 +98,9 @@ export class AdsService {
 
   async configFor(userId: string | undefined): Promise<AdsConfig> {
     const { settings } = this.deps;
+    const overrides = await this.deps.overrides?.();
     let reason: AdsDisabledReason | null = null;
-    if (!settings.enabled) reason = 'disabled';
+    if (!settings.enabled || overrides?.enabled === false) reason = 'disabled';
     else if (!this.usable) reason = 'not_configured';
     else if (userId && (await this.deps.entitlements.entitlementFor(userId)).features.adFree) {
       reason = 'premium';
@@ -95,13 +110,14 @@ export class AdsService {
       Object.entries(AD_PLACEMENTS).map(([key, p]) => [
         key,
         {
-          enabled,
+          enabled: enabled && overrides?.placements[key as AdPlacement] !== false,
           format: p.format,
-          unitId: enabled
-            ? p.format === 'native'
-              ? settings.units.native
-              : settings.units.banner
-            : null,
+          unitId:
+            enabled && overrides?.placements[key as AdPlacement] !== false
+              ? p.format === 'native'
+                ? settings.units.native
+                : settings.units.banner
+              : null,
         },
       ]),
     ) as AdsConfig['placements'];
@@ -114,7 +130,11 @@ export class AdsService {
       nonPersonalizedOnly: true,
       placements,
       blockedScreens: AD_FREE_SCREENS,
-      frequency: { maxPerScreen: 1, minRefreshSeconds: 60, interstitials: false },
+      frequency: {
+        maxPerScreen: overrides?.maxPerScreen ?? 1,
+        minRefreshSeconds: overrides?.minRefreshSeconds ?? 60,
+        interstitials: false,
+      },
       rewarded: { enabled: rewarded, unitId: rewarded ? settings.units.rewarded : null },
     };
   }

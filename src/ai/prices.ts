@@ -50,13 +50,26 @@ export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
 /** Unknown models are charged at the most expensive known rate so the budget errs on the safe side. */
 export const UNKNOWN_MODEL_PRICE: ModelPrice = MODEL_PRICES['claude-opus-5-5'] as ModelPrice;
 
-export function priceOf(model: string): ModelPrice {
+/** `prices` overrides the built-in table (admin settings: ai.prices). */
+export function priceOf(model: string, prices?: Readonly<Record<string, ModelPrice>>): ModelPrice {
+  if (prices) {
+    const known = Object.values(prices);
+    const priciest = known.reduce<ModelPrice | undefined>(
+      (max, p) => (!max || p.output > max.output ? p : max),
+      undefined,
+    );
+    return prices[model] ?? priciest ?? UNKNOWN_MODEL_PRICE;
+  }
   return MODEL_PRICES[model] ?? UNKNOWN_MODEL_PRICE;
 }
 
 /** Cost of one call in micro-USD, rounded up. */
-export function costMicroUsd(model: string, usage: AiUsage): number {
-  const base = priceOf(model);
+export function costMicroUsd(
+  model: string,
+  usage: AiUsage,
+  prices?: Readonly<Record<string, ModelPrice>>,
+): number {
+  const base = priceOf(model, prices);
   const prompt = usage.inputTokens + usage.cacheCreationInputTokens + usage.cacheReadInputTokens;
   const rate =
     base.longContext && prompt > base.longContext.aboveInputTokens ? base.longContext : base;

@@ -24,6 +24,12 @@ import {
   BILLING_RECONCILE_SCHEDULER_ID,
 } from './modules/billing/billing.service.js';
 import {
+  ADMIN_JOBS,
+  ANALYTICS_SCHEDULER_ID,
+  BullMqCampaignQueue,
+  CAMPAIGN_SCHEDULER_ID,
+} from './modules/admin/admin-jobs.js';
+import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_JOB_NAME,
   HEARTBEAT_SCHEDULER_ID,
@@ -72,6 +78,7 @@ const systemWorker = createWorker(
 const commands = createRedis(env.REDIS_URL, logger, { name: `${SERVICE_NAME}-commands` });
 const emailQueue = createQueue(QueueName.email, connection, prefix);
 const aiQueue = createQueue(QueueName.ai, connection, prefix);
+const adminQueue = createQueue(QueueName.admin, connection, prefix);
 const services = buildServices(env, logger, {
   revocations: new RedisRevocationList(commands, env.REDIS_KEY_PREFIX),
   throttle: new RedisLoginThrottle(commands, env.REDIS_KEY_PREFIX),
@@ -79,6 +86,7 @@ const services = buildServices(env, logger, {
   aiCounters: new RedisAiCounterStore(commands),
   aiJobs: new BullMqAiJobQueue(aiQueue),
   entitlementCache: new RedisEntitlementCache(commands),
+  campaignJobs: new BullMqCampaignQueue(adminQueue),
 });
 const aiWorker = createWorker(
   QueueName.ai,
@@ -184,6 +192,50 @@ const billingWorker = createWorker(
   { concurrency: 1, lockDuration: 30 * 60_000 },
 );
 
+// Admin: analytics roll-up nightly at 00:40 IST (19:10 UTC); campaigns checked every 5 minutes.
+await adminQueue.upsertJobScheduler(
+  ANALYTICS_SCHEDULER_ID,
+  { pattern: '10 19 * * *' },
+  { name: ADMIN_JOBS.analytics, opts: { attempts: 3, removeOnComplete: true, removeOnFail: 100 } },
+);
+await adminQueue.upsertJobScheduler(
+  CAMPAIGN_SCHEDULER_ID,
+  { pattern: '*/5 * * * *' },
+  {
+    name: ADMIN_JOBS.campaignTick,
+    opts: { attempts: 1, removeOnComplete: true, removeOnFail: 100 },
+  },
+);
+const adminWorker = createWorker(
+  QueueName.admin,
+  async (job) => {
+    switch (job.name) {
+      case ADMIN_JOBS.analytics: {
+        const days = await services.admin.analytics.nightly();
+        logger.info({ jobId: job.id, days }, 'analytics rolled up');
+        return;
+      }
+      case ADMIN_JOBS.campaignTick: {
+        const due = await services.admin.campaigns.due();
+        for (const id of due) await services.admin.campaigns.send(id);
+        if (due.length) logger.info({ jobId: job.id, campaigns: due.length }, 'campaigns sent');
+        return;
+      }
+      case ADMIN_JOBS.campaignSend: {
+        const { campaignId } = job.data as { campaignId: string };
+        await services.admin.campaigns.send(campaignId);
+        return;
+      }
+      default:
+        throw new Error(`unknown job "${job.name}" on queue ${QueueName.admin}`);
+    }
+  },
+  connection,
+  prefix,
+  // One at a time: campaigns pause between batches, which is the push rate limit.
+  { concurrency: 1, lockDuration: 30 * 60_000 },
+);
+
 const emailSender = new SmtpEmailSender(env.SMTP_URL, env.EMAIL_FROM);
 const emailWorker = createWorker(
   QueueName.email,
@@ -207,6 +259,7 @@ for (const worker of [
   progressWorker,
   privacyWorker,
   billingWorker,
+  adminWorker,
 ]) {
   worker.on('failed', (job, err) => {
     logger.error({ err, jobId: job?.id, jobName: job?.name, queue: worker.name }, 'job failed');
@@ -227,6 +280,7 @@ logger.info(
       QueueName.progress,
       QueueName.privacy,
       QueueName.billing,
+      QueueName.admin,
     ],
   },
   'worker started',
@@ -245,6 +299,7 @@ registerShutdown(
           progressWorker.close(),
           privacyWorker.close(),
           billingWorker.close(),
+          adminWorker.close(),
         ]).then(() => undefined),
     },
     { name: 'smtp', run: () => (emailSender.close(), Promise.resolve()) },
@@ -258,6 +313,7 @@ registerShutdown(
           progressQueue.close(),
           privacyQueue.close(),
           billingQueue.close(),
+          adminQueue.close(),
         ]).then(() => undefined),
     },
     {

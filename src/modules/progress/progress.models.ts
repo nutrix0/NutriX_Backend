@@ -1,4 +1,5 @@
 import { model, Schema, type Model, type Types } from 'mongoose';
+import { cmsMetaSchema, type CmsMeta } from '../cms/cms-meta.js';
 
 /**
  * Phase 7 progress collections. Index names and options are mirrored by migration
@@ -156,6 +157,7 @@ const achievementSchema = new Schema(
     description: { type: localizedSchema, required: true },
     active: { type: Boolean, required: true, default: true },
     contentHash: { type: String, required: true },
+    cms: { type: cmsMetaSchema, required: false },
   },
   { collection: 'achievements', timestamps: true },
 );
@@ -177,6 +179,7 @@ export interface AchievementDoc {
   description: Localized;
   active: boolean;
   contentHash: string;
+  cms?: CmsMeta;
 }
 export const Achievement = model(
   'Achievement',

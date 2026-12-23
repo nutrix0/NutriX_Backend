@@ -1,5 +1,6 @@
 import { RedisAiCounterStore } from './ai/counters.js';
 import { BullMqAiJobQueue } from './ai/generation/job-queue.js';
+import { BullMqCampaignQueue } from './modules/admin/admin-jobs.js';
 import { createApp, SERVICE_NAME } from './app.js';
 import { buildServices } from './container.js';
 import { loadEnv } from './config/env.js';
@@ -35,6 +36,7 @@ const queueConnection = createRedis(env.REDIS_URL, logger, {
 });
 const emailQueue = createQueue(QueueName.email, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
 const aiQueue = createQueue(QueueName.ai, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
+const adminQueue = createQueue(QueueName.admin, queueConnection, queuePrefix(env.REDIS_KEY_PREFIX));
 
 const services = buildServices(env, logger, {
   revocations: new RedisRevocationList(redis, env.REDIS_KEY_PREFIX),
@@ -43,6 +45,7 @@ const services = buildServices(env, logger, {
   aiCounters: new RedisAiCounterStore(redis),
   aiJobs: new BullMqAiJobQueue(aiQueue),
   entitlementCache: new RedisEntitlementCache(redis),
+  campaignJobs: new BullMqCampaignQueue(adminQueue),
 });
 logger.info(
   { ai: services.ai.configured ? 'enabled' : 'disabled (no ANTHROPIC_API_KEY)' },
@@ -104,7 +107,10 @@ registerShutdown(
     },
     {
       name: 'queues',
-      run: () => Promise.all([emailQueue.close(), aiQueue.close()]).then(() => undefined),
+      run: () =>
+        Promise.all([emailQueue.close(), aiQueue.close(), adminQueue.close()]).then(
+          () => undefined,
+        ),
     },
     {
       name: 'redis',

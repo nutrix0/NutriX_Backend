@@ -37,6 +37,9 @@ export const EXPORT_EXCLUDED: Record<string, string> = {
   account_deletions: 'exported under "account.deletion" instead',
   billing_customers:
     'an opaque id we give Google Play so its notifications reach your account; not data about you',
+  staff_security:
+    'staff accounts only: the encrypted authenticator secret and hashed recovery codes, which are security credentials',
+  admin_sessions: 'staff accounts only: technical sign-in records, deleted when the session ends',
 };
 
 /** Fields that are internal (hashes, ciphertext, bookkeeping) rather than the user's data. */

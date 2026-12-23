@@ -196,6 +196,14 @@ export class PrivacyService {
   }
 
   /**
+   * Staff (admin dashboard) schedule deletion for a user who asked through support. Same grace
+   * period, email and cancel link as a self-service request; the caller audits who did it.
+   */
+  async scheduleOnBehalf(userId: string, ctx: PrivacyContext = {}): Promise<DeletionStatus> {
+    return this.schedule(await this.loadUser(userId), 'staff', ctx);
+  }
+
+  /**
    * Schedules erasure in DELETION_GRACE_DAYS, signs out every device and emails the date.
    * Asking again while scheduled returns the existing date (nothing is re-sent).
    */

@@ -9,6 +9,12 @@ export const NOTIFICATION_CATEGORIES = [
   'weekly_report',
   'achievements',
   'coach',
+  /** Staff replies to support tickets. */
+  'support',
+  /** Product news from staff campaigns (not promotional). */
+  'announcements',
+  /** Promotional campaigns: opt-in, and only with marketing consent. */
+  'offers',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
