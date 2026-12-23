@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import mongoose from 'mongoose';
+import mongoose, { type Model } from 'mongoose';
 import { AiService } from './ai/ai.service.js';
 import { AiBudget } from './ai/budget.js';
 import { ClaudeProvider } from './ai/claude.provider.js';
@@ -65,6 +65,25 @@ import { WorkoutPlanService } from './modules/workouts/workout-plan.service.js';
 import { WorkoutScheduleService } from './modules/workouts/workout-schedule.service.js';
 import { WorkoutSession } from './modules/workouts/workout-session.model.js';
 import { WorkoutSessionService } from './modules/workouts/workout-session.service.js';
+import { DashboardService } from './modules/progress/dashboard.service.js';
+import {
+  Notification,
+  NotificationPreferences,
+  PushToken,
+} from './modules/progress/notification.models.js';
+import { NotificationService, type UserLite } from './modules/progress/notification.service.js';
+import { ReminderService, WeeklyReportService } from './modules/progress/progress-jobs.js';
+import { ProgressLogService } from './modules/progress/progress-log.service.js';
+import {
+  Achievement,
+  BodyMetric,
+  SleepLog,
+  StepLog,
+  UserAchievement,
+  WeeklyReport,
+} from './modules/progress/progress.models.js';
+import { ProgressService } from './modules/progress/progress.service.js';
+import { DisabledPushSender, ExpoPushSender, type PushSender } from './modules/progress/push.js';
 
 export type ServicesEnv = Pick<
   Env,
@@ -89,6 +108,8 @@ export type ServicesEnv = Pick<
   | 'AI_DAILY_BUDGET_USD'
   | 'AI_TIMEOUT_MS'
   | 'AI_MAX_RETRIES'
+  | 'PUSH_ENABLED'
+  | 'EXPO_ACCESS_TOKEN'
 >;
 
 /** Things that talk to Redis, queues or the network; swapped for in-memory fakes in tests. */
@@ -104,6 +125,10 @@ export interface Adapters {
   aiProvider?: AiProvider;
   /** Where generation jobs go (BullMQ in production). Default: run in this process. */
   aiJobs?: AiJobQueue;
+  /** Push delivery. Default: Expo Push API, or nothing when PUSH_ENABLED=false. */
+  push?: PushSender;
+  /** Clock for the progress services (streaks, reminders, reports); tests pin local times. */
+  clock?: () => Date;
 }
 
 export interface Services {
@@ -128,6 +153,12 @@ export interface Services {
   coach: CoachService;
   coachProposals: CoachProposalService;
   coachMemories: CoachMemoryService;
+  progressLogs: ProgressLogService;
+  progress: ProgressService;
+  notifications: NotificationService;
+  weeklyReports: WeeklyReportService;
+  reminders: ReminderService;
+  dashboard: DashboardService;
   legal: LegalDocuments;
   requireAuth: AuthGuard;
   hashIp: (req: Request) => string | undefined;
@@ -339,6 +370,84 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     await coachMemories.deleteForUser(userId);
   });
 
+  // ----- Progress (Phase 7): body metrics, sleep, steps, streaks, badges, reports, inbox --------
+  const users = User as unknown as Model<UserLite & { createdAt: Date }>;
+  const clock = adapters.clock ? { now: adapters.clock } : {};
+  const notifications = new NotificationService({
+    notifications: Notification,
+    preferences: NotificationPreferences,
+    tokens: PushToken,
+    users,
+    push:
+      adapters.push ??
+      (env.PUSH_ENABLED
+        ? new ExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN })
+        : new DisabledPushSender()),
+    logger,
+    ...clock,
+  });
+  const progressLogs = new ProgressLogService({
+    bodyMetrics: BodyMetric,
+    sleep: SleepLog,
+    steps: StepLog,
+    profiles,
+    training,
+    logger,
+    ...clock,
+  });
+  const progress = new ProgressService({
+    sessions: WorkoutSession,
+    plans: WorkoutPlan,
+    records: PersonalRecord,
+    foodEntries: FoodLogEntry,
+    water: WaterEntry,
+    bodyMetrics: BodyMetric,
+    sleep: SleepLog,
+    steps: StepLog,
+    achievements: Achievement,
+    userAchievements: UserAchievement,
+    diet,
+    targets,
+    profiles,
+    training,
+    exercises,
+    notifications,
+    logger,
+    ...clock,
+  });
+  const weeklyReports = new WeeklyReportService({
+    reports: WeeklyReport,
+    users,
+    progress,
+    profiles,
+    notifications,
+    logger,
+    ...clock,
+  });
+  const reminders = new ReminderService({
+    preferences: NotificationPreferences,
+    users,
+    plans: WorkoutPlan,
+    sessions: WorkoutSession,
+    foodEntries: FoodLogEntry,
+    water: WaterEntry,
+    diet,
+    notifications,
+    logger,
+    ...clock,
+  });
+  const dashboard = new DashboardService({
+    progress,
+    schedule: workoutSchedule,
+    foodLogs,
+    notifications,
+    weeklyReports,
+    coachProposals,
+    ai,
+    sleep: SleepLog,
+    steps: StepLog,
+  });
+
   const auth = new AuthService({
     users: User,
     hasher: new PasswordHasher({
@@ -381,6 +490,12 @@ export function buildServices(env: ServicesEnv, logger: Logger, adapters: Adapte
     coach,
     coachProposals,
     coachMemories,
+    progressLogs,
+    progress,
+    notifications,
+    weeklyReports,
+    reminders,
+    dashboard,
     legal: new LegalDocuments(),
     requireAuth: requireAuth(tokens, adapters.revocations),
     hashIp: ipHasher(deriveKey(env.DATA_ENCRYPTION_MASTER_KEY, 'ip-hash')),

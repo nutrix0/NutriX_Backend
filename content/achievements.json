@@ -1,0 +1,242 @@
+[
+  {
+    "code": "first_workout",
+    "category": "workouts",
+    "metric": "workouts_completed",
+    "threshold": 1,
+    "icon": "dumbbell",
+    "title": { "en": "First workout", "hi": "पहला वर्कआउट" },
+    "description": { "en": "Completed your first workout.", "hi": "आपने अपना पहला वर्कआउट पूरा किया।" }
+  },
+  {
+    "code": "workouts_10",
+    "category": "workouts",
+    "metric": "workouts_completed",
+    "threshold": 10,
+    "icon": "dumbbell",
+    "title": { "en": "10 workouts", "hi": "10 वर्कआउट" },
+    "description": { "en": "Completed 10 workouts.", "hi": "आपने 10 वर्कआउट पूरे किए।" }
+  },
+  {
+    "code": "workouts_25",
+    "category": "workouts",
+    "metric": "workouts_completed",
+    "threshold": 25,
+    "icon": "dumbbell",
+    "title": { "en": "25 workouts", "hi": "25 वर्कआउट" },
+    "description": { "en": "Completed 25 workouts.", "hi": "आपने 25 वर्कआउट पूरे किए।" }
+  },
+  {
+    "code": "workouts_50",
+    "category": "workouts",
+    "metric": "workouts_completed",
+    "threshold": 50,
+    "icon": "medal",
+    "title": { "en": "50 workouts", "hi": "50 वर्कआउट" },
+    "description": { "en": "Completed 50 workouts.", "hi": "आपने 50 वर्कआउट पूरे किए।" }
+  },
+  {
+    "code": "workouts_100",
+    "category": "workouts",
+    "metric": "workouts_completed",
+    "threshold": 100,
+    "icon": "trophy",
+    "title": { "en": "100 workouts", "hi": "100 वर्कआउट" },
+    "description": { "en": "Completed 100 workouts.", "hi": "आपने 100 वर्कआउट पूरे किए।" }
+  },
+  {
+    "code": "first_pr",
+    "category": "strength",
+    "metric": "personal_records",
+    "threshold": 1,
+    "icon": "trending-up",
+    "title": { "en": "First personal record", "hi": "पहला पर्सनल रिकॉर्ड" },
+    "description": {
+      "en": "Set your first personal record.",
+      "hi": "आपने अपना पहला पर्सनल रिकॉर्ड बनाया।"
+    }
+  },
+  {
+    "code": "prs_10",
+    "category": "strength",
+    "metric": "personal_records",
+    "threshold": 10,
+    "icon": "trending-up",
+    "title": { "en": "10 personal records", "hi": "10 पर्सनल रिकॉर्ड" },
+    "description": { "en": "Set 10 personal records.", "hi": "आपने 10 पर्सनल रिकॉर्ड बनाए।" }
+  },
+  {
+    "code": "prs_25",
+    "category": "strength",
+    "metric": "personal_records",
+    "threshold": 25,
+    "icon": "trophy",
+    "title": { "en": "25 personal records", "hi": "25 पर्सनल रिकॉर्ड" },
+    "description": { "en": "Set 25 personal records.", "hi": "आपने 25 पर्सनल रिकॉर्ड बनाए।" }
+  },
+  {
+    "code": "volume_10t",
+    "category": "strength",
+    "metric": "total_volume_kg",
+    "threshold": 10000,
+    "icon": "weight",
+    "title": { "en": "10 tonnes lifted", "hi": "10 टन उठाए" },
+    "description": {
+      "en": "Lifted a total of 10,000 kg across your workouts.",
+      "hi": "आपने वर्कआउट में कुल 10,000 किलो वज़न उठाया।"
+    }
+  },
+  {
+    "code": "volume_100t",
+    "category": "strength",
+    "metric": "total_volume_kg",
+    "threshold": 100000,
+    "icon": "weight",
+    "title": { "en": "100 tonnes lifted", "hi": "100 टन उठाए" },
+    "description": {
+      "en": "Lifted a total of 100,000 kg across your workouts.",
+      "hi": "आपने वर्कआउट में कुल 1,00,000 किलो वज़न उठाया।"
+    }
+  },
+  {
+    "code": "workout_streak_4",
+    "category": "consistency",
+    "metric": "workout_streak_longest",
+    "threshold": 4,
+    "icon": "flame",
+    "title": { "en": "On a roll", "hi": "लगातार जारी" },
+    "description": {
+      "en": "Completed 4 scheduled workouts in a row.",
+      "hi": "आपने लगातार 4 तय वर्कआउट पूरे किए।"
+    }
+  },
+  {
+    "code": "workout_streak_12",
+    "category": "consistency",
+    "metric": "workout_streak_longest",
+    "threshold": 12,
+    "icon": "flame",
+    "title": { "en": "Habit builder", "hi": "आदत बन रही है" },
+    "description": {
+      "en": "Completed 12 scheduled workouts in a row.",
+      "hi": "आपने लगातार 12 तय वर्कआउट पूरे किए।"
+    }
+  },
+  {
+    "code": "workout_streak_36",
+    "category": "consistency",
+    "metric": "workout_streak_longest",
+    "threshold": 36,
+    "icon": "flame",
+    "title": { "en": "Unstoppable", "hi": "बेरोक" },
+    "description": {
+      "en": "Completed 36 scheduled workouts in a row.",
+      "hi": "आपने लगातार 36 तय वर्कआउट पूरे किए।"
+    }
+  },
+  {
+    "code": "first_food_log",
+    "category": "nutrition",
+    "metric": "food_log_days",
+    "threshold": 1,
+    "icon": "food",
+    "title": { "en": "First meal logged", "hi": "पहला भोजन दर्ज" },
+    "description": { "en": "Logged food for the first time.", "hi": "आपने पहली बार भोजन दर्ज किया।" }
+  },
+  {
+    "code": "logging_streak_7",
+    "category": "nutrition",
+    "metric": "logging_streak_longest",
+    "threshold": 7,
+    "icon": "calendar-check",
+    "title": { "en": "A full week of logging", "hi": "पूरे हफ़्ते की लॉगिंग" },
+    "description": { "en": "Logged food 7 days in a row.", "hi": "आपने लगातार 7 दिन भोजन दर्ज किया।" }
+  },
+  {
+    "code": "logging_streak_30",
+    "category": "nutrition",
+    "metric": "logging_streak_longest",
+    "threshold": 30,
+    "icon": "calendar-check",
+    "title": { "en": "A month of logging", "hi": "एक महीने की लॉगिंग" },
+    "description": {
+      "en": "Logged food 30 days in a row.",
+      "hi": "आपने लगातार 30 दिन भोजन दर्ज किया।"
+    }
+  },
+  {
+    "code": "food_log_days_100",
+    "category": "nutrition",
+    "metric": "food_log_days",
+    "threshold": 100,
+    "icon": "food",
+    "title": { "en": "100 days logged", "hi": "100 दिन दर्ज" },
+    "description": {
+      "en": "Logged food on 100 different days.",
+      "hi": "आपने 100 अलग-अलग दिन भोजन दर्ज किया।"
+    }
+  },
+  {
+    "code": "water_streak_7",
+    "category": "hydration",
+    "metric": "water_streak_longest",
+    "threshold": 7,
+    "icon": "water",
+    "title": { "en": "Well hydrated", "hi": "भरपूर पानी" },
+    "description": {
+      "en": "Reached your water target 7 days in a row.",
+      "hi": "आपने लगातार 7 दिन पानी का लक्ष्य पूरा किया।"
+    }
+  },
+  {
+    "code": "water_streak_30",
+    "category": "hydration",
+    "metric": "water_streak_longest",
+    "threshold": 30,
+    "icon": "water",
+    "title": { "en": "Hydration habit", "hi": "पानी पीने की आदत" },
+    "description": {
+      "en": "Reached your water target 30 days in a row.",
+      "hi": "आपने लगातार 30 दिन पानी का लक्ष्य पूरा किया।"
+    }
+  },
+  {
+    "code": "first_weigh_in",
+    "category": "body",
+    "metric": "weigh_ins",
+    "threshold": 1,
+    "icon": "scale",
+    "title": { "en": "First weigh-in", "hi": "पहली बार वज़न दर्ज" },
+    "description": {
+      "en": "Recorded your weight for the first time.",
+      "hi": "आपने पहली बार अपना वज़न दर्ज किया।"
+    }
+  },
+  {
+    "code": "weigh_ins_12",
+    "category": "body",
+    "metric": "weigh_ins",
+    "threshold": 12,
+    "icon": "scale",
+    "title": { "en": "Tracking the trend", "hi": "रुझान पर नज़र" },
+    "description": { "en": "Recorded your weight 12 times.", "hi": "आपने 12 बार अपना वज़न दर्ज किया।" }
+  },
+  {
+    "code": "sleep_logs_7",
+    "category": "recovery",
+    "metric": "sleep_logs",
+    "threshold": 7,
+    "icon": "moon",
+    "title": { "en": "Sleep tracker", "hi": "नींद पर ध्यान" },
+    "description": { "en": "Logged your sleep for 7 nights.", "hi": "आपने 7 रातों की नींद दर्ज की।" }
+  },
+  {
+    "code": "steps_10k",
+    "category": "activity",
+    "metric": "max_daily_steps",
+    "threshold": 10000,
+    "icon": "walk",
+    "title": { "en": "10,000 steps", "hi": "10,000 कदम" },
+    "description": { "en": "Walked 10,000 steps in a day.", "hi": "आप एक दिन में 10,000 कदम चले।" }
+  }
+]

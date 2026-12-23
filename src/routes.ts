@@ -14,6 +14,7 @@ import { consentRouter, registerConsentOpenApi } from './modules/consents/consen
 import { healthProfileRouter, registerHealthOpenApi } from './modules/health/health.routes.js';
 import { legalRouter, registerLegalOpenApi } from './modules/legal/legal.routes.js';
 import { nutritionRouter, registerNutritionOpenApi } from './modules/nutrition/nutrition.routes.js';
+import { progressRouter, registerProgressOpenApi } from './modules/progress/progress.routes.js';
 import { profileRouter, registerProfileOpenApi } from './modules/profile/profile.routes.js';
 import { registerTargetsOpenApi, targetsRouter } from './modules/targets/targets.routes.js';
 import { configRouter, registerSystemOpenApi } from './modules/system/system.routes.js';
@@ -42,6 +43,7 @@ export function buildApiRegistry(): ApiRegistry {
   registerTargetsOpenApi(registry);
   registerWorkoutOpenApi(registry);
   registerNutritionOpenApi(registry);
+  registerProgressOpenApi(registry);
   registerAiOpenApi(registry);
   registerCoachOpenApi(registry);
   return registry;
@@ -103,6 +105,7 @@ export function buildV1Router(deps: V1Dependencies): Router {
         context: s.training,
         requireAuth: s.requireAuth,
         limiter: deps.limiter,
+        afterSync: (userId) => s.progress.evaluateQuietly(userId),
       }),
     );
     router.use(
@@ -111,6 +114,18 @@ export function buildV1Router(deps: V1Dependencies): Router {
         plans: s.mealPlans,
         logs: s.foodLogs,
         context: s.diet,
+        requireAuth: s.requireAuth,
+        limiter: deps.limiter,
+        afterSync: (userId) => s.progress.evaluateQuietly(userId),
+      }),
+    );
+    router.use(
+      progressRouter({
+        logs: s.progressLogs,
+        progress: s.progress,
+        notifications: s.notifications,
+        weeklyReports: s.weeklyReports,
+        dashboard: s.dashboard,
         requireAuth: s.requireAuth,
         limiter: deps.limiter,
       }),

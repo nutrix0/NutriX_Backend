@@ -105,6 +105,13 @@ const EnvSchema = z.object({
   AI_DAILY_BUDGET_USD: z.coerce.number().min(0).max(10_000).default(5),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
   AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  /** Push notifications through the free Expo Push API. `false` keeps them in the inbox only. */
+  PUSH_ENABLED: booleanString.default(true),
+  /** Only needed when "enhanced push security" is on for the Expo project. Never commit it. */
+  EXPO_ACCESS_TOKEN: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined)),
 });
 
 type ParsedEnv = z.infer<typeof EnvSchema>;

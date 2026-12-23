@@ -53,6 +53,8 @@ export interface NutritionRouterDeps {
   requireAuth: AuthGuard;
   limiter: LimiterFactory;
   idempotency?: RequestHandler;
+  /** Runs after a sync (badge evaluation); must not throw. */
+  afterSync?: (userId: string) => Promise<unknown>;
 }
 
 /** Content pages (SEO) can be cached by browsers and the CDN. */
@@ -198,7 +200,10 @@ export function nutritionRouter(deps: NutritionRouterDeps): Router {
   // ----- Logging -----
   router.post('/nutrition/sync', ...auth, syncLimit, idem, async (req, res) => {
     const { body } = validateRequest(req, { body: NutritionSyncRequest });
-    res.json(await deps.logs.sync(authOf(req).userId, body, resolveLocale(req)));
+    const userId = authOf(req).userId;
+    const result = await deps.logs.sync(userId, body, resolveLocale(req));
+    await deps.afterSync?.(userId);
+    res.json(result);
   });
   router.get('/nutrition/day', ...auth, async (req, res) => {
     const { query } = validateRequest(req, { query: NutritionDayQuery });

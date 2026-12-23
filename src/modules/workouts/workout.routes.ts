@@ -58,6 +58,8 @@ export interface WorkoutRouterDeps {
   requireAuth: AuthGuard;
   limiter: LimiterFactory;
   idempotency?: RequestHandler;
+  /** Runs after a sync (badge evaluation); must not throw. */
+  afterSync?: (userId: string) => Promise<unknown>;
 }
 
 /** Content pages (SEO) can be cached by browsers and the CDN. */
@@ -219,7 +221,10 @@ export function workoutRouter(deps: WorkoutRouterDeps): Router {
   // ----- Sessions -----
   router.post('/workout-sessions/sync', ...auth, syncLimit, idem, async (req, res) => {
     const { body } = validateRequest(req, { body: SyncRequest });
-    res.json(await deps.sessions.sync(authOf(req).userId, body.sessions, resolveLocale(req)));
+    const userId = authOf(req).userId;
+    const result = await deps.sessions.sync(userId, body.sessions, resolveLocale(req));
+    await deps.afterSync?.(userId);
+    res.json(result);
   });
   router.get('/workout-sessions', ...auth, async (req, res) => {
     const { query } = validateRequest(req, { query: SessionListQuery });

@@ -3,11 +3,25 @@
 API and background worker for **NutriX**, an AI-powered fitness and nutrition platform for India.
 Node.js 22 · Express 5 · TypeScript · MongoDB (Mongoose 9) · Redis (BullMQ, rate limits) · Zod.
 
-> **Status: Phase 6 (AI layer and coach chat) built; AI is disabled until an `ANTHROPIC_API_KEY` is
-> configured.** Without a key the plan endpoints return the standard plan, the coach answers safety
-> messages and returns `503 AI_UNAVAILABLE` otherwise. Phases 1–5 are below it.
+> **Status: Phase 7 (progress tracking and analytics) built.** AI (Phase 6) stays disabled until an
+> `ANTHROPIC_API_KEY` is configured: without a key the plan endpoints return the standard plan and
+> the coach returns `503 AI_UNAVAILABLE` for non-safety messages. Phases 1–6 are below.
 > The product plan, database design, full endpoint list and roadmap live in the main repo under
 > `docs/plan/` (NutriX). This README covers working on the backend.
+
+## What's in Phase 7
+
+| Area          | What exists                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Logs          | Body metrics (weight, girths, body fat), sleep and steps with offline sync (`POST /v1/progress/sync`); a new latest weigh-in updates the profile weight and recomputes targets |
+| Trends        | Pure `src/engine/progress/`: EMA with a band, weekly rate with 95 % interval and pace vs plan (no statement below 3 weigh-ins over 7 days), e1RM progression, sets per muscle  |
+| Streaks       | Workout (scheduled days, make-up day, 1 freeze/week), logging and water streaks, computed from the logs in the user's time zone                                                |
+| Badges        | 23 en/hi badges (`content/achievements.json`, `npm run content:achievements`), awarded idempotently after every sync, with inbox notifications                                 |
+| Reports       | Week/month summary with deterministic en/hi insights, weekly report job (Monday 06:00 local), CSV export and A4 PDF (Hindi shaped with bundled Noto fonts)                     |
+| Notifications | Inbox, per-category opt-in, quiet hours (22:00–07:00 default), workout/meal/water reminders every 15 min with de-dup, push via the free Expo Push API                          |
+| Dashboard     | `GET /v1/dashboard/today`: workout, nutrition, water, steps, sleep, streaks, unread count, coach proposals (AI on only), latest weekly report                                  |
+
+How it works and what the app should call: [docs/progress.md](docs/progress.md).
 
 ## What's in Phase 6
 

@@ -13,6 +13,11 @@ import { EMAIL_JOB_NAME, QueueEmailOutbox } from './modules/email/email.outbox.j
 import { SmtpEmailSender } from './modules/email/email.sender.js';
 import type { EmailMessage } from './modules/email/email.templates.js';
 import {
+  PROGRESS_JOBS,
+  REMINDERS_SCHEDULER_ID,
+  WEEKLY_REPORTS_SCHEDULER_ID,
+} from './modules/progress/progress-jobs.js';
+import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_JOB_NAME,
   HEARTBEAT_SCHEDULER_ID,
@@ -86,6 +91,45 @@ logger.info(
   'ai provider',
 );
 
+// Progress: reminders and deferred pushes every 15 minutes, weekly reports hourly.
+const progressQueue = createQueue(QueueName.progress, connection, prefix);
+const once = { attempts: 1, removeOnComplete: true, removeOnFail: 100 };
+await progressQueue.upsertJobScheduler(
+  REMINDERS_SCHEDULER_ID,
+  { pattern: '*/15 * * * *' },
+  { name: PROGRESS_JOBS.reminders, opts: once },
+);
+await progressQueue.upsertJobScheduler(
+  WEEKLY_REPORTS_SCHEDULER_ID,
+  { pattern: '5 * * * *' },
+  { name: PROGRESS_JOBS.weeklyReports, opts: once },
+);
+const progressWorker = createWorker(
+  QueueName.progress,
+  async (job) => {
+    switch (job.name) {
+      case PROGRESS_JOBS.reminders: {
+        const reminders = await services.reminders.run();
+        const deferred = await services.notifications.flushDeferred();
+        logger.info({ jobId: job.id, reminders, deferred }, 'reminders run');
+        return;
+      }
+      case PROGRESS_JOBS.weeklyReports: {
+        const result = await services.weeklyReports.run();
+        logger.info({ jobId: job.id, ...result }, 'weekly reports run');
+        return;
+      }
+      default:
+        throw new Error(`unknown job "${job.name}" on queue ${QueueName.progress}`);
+    }
+  },
+  connection,
+  prefix,
+  // One run at a time: de-dup keys make overlaps safe, but there's no need for them.
+  { concurrency: 1, lockDuration: 10 * 60_000 },
+);
+logger.info({ push: env.PUSH_ENABLED ? 'expo' : 'disabled' }, 'push delivery');
+
 const emailSender = new SmtpEmailSender(env.SMTP_URL, env.EMAIL_FROM);
 const emailWorker = createWorker(
   QueueName.email,
@@ -102,7 +146,7 @@ const emailWorker = createWorker(
   { concurrency: 5 },
 );
 
-for (const worker of [systemWorker, emailWorker, aiWorker]) {
+for (const worker of [systemWorker, emailWorker, aiWorker, progressWorker]) {
   worker.on('failed', (job, err) => {
     logger.error({ err, jobId: job?.id, jobName: job?.name, queue: worker.name }, 'job failed');
   });
@@ -113,7 +157,10 @@ for (const worker of [systemWorker, emailWorker, aiWorker]) {
 
 // Write one heartbeat immediately so /readyz reports the worker without waiting 30s.
 await writeHeartbeat(connection, env.REDIS_KEY_PREFIX);
-logger.info({ queues: [QueueName.system, QueueName.email, QueueName.ai] }, 'worker started');
+logger.info(
+  { queues: [QueueName.system, QueueName.email, QueueName.ai, QueueName.progress] },
+  'worker started',
+);
 
 registerShutdown(
   logger,
@@ -121,17 +168,23 @@ registerShutdown(
     {
       name: 'workers',
       run: () =>
-        Promise.all([systemWorker.close(), emailWorker.close(), aiWorker.close()]).then(
-          () => undefined,
-        ),
+        Promise.all([
+          systemWorker.close(),
+          emailWorker.close(),
+          aiWorker.close(),
+          progressWorker.close(),
+        ]).then(() => undefined),
     },
     { name: 'smtp', run: () => (emailSender.close(), Promise.resolve()) },
     {
       name: 'queues',
       run: () =>
-        Promise.all([systemQueue.close(), emailQueue.close(), aiQueue.close()]).then(
-          () => undefined,
-        ),
+        Promise.all([
+          systemQueue.close(),
+          emailQueue.close(),
+          aiQueue.close(),
+          progressQueue.close(),
+        ]).then(() => undefined),
     },
     {
       name: 'redis',

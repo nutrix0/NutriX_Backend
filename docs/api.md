@@ -142,6 +142,16 @@ Send `Authorization: Bearer <accessToken>`. Tokens come from `/v1/auth/register`
 | POST               | `/v1/nutrition/log-planned-meal`                                                         | bearer           | Log a planned meal (idempotent by `clientId`)                                                  |
 | GET                | `/v1/nutrition/day` · `recent` · `history`                                               | bearer           | Day summary, most-logged items, daily totals                                                   |
 | DELETE             | `/v1/nutrition/entries/{id}` · `/water/{id}`                                             | bearer           | Delete a logged entry                                                                          |
+| POST               | `/v1/progress/sync`                                                                      | bearer + key     | Offline body metrics, sleep and steps; `Idempotency-Key` required                              |
+| GET / DELETE       | `/v1/progress/body-metrics` · `/sleep` · `/steps` · `/{id}`                              | bearer           | Logs by range (`from`, `to`; default 90 days); delete keeps a tombstone                        |
+| GET                | `/v1/progress/streaks` · `/badges`                                                       | bearer           | Workout, logging and water streaks; badges with progress                                       |
+| GET                | `/v1/progress/summary`                                                                   | bearer           | Week or month summary (`range`, `date`) with en/hi insights                                    |
+| GET                | `/v1/progress/export.csv` · `/report.pdf`                                                | bearer           | Daily CSV (`from`, `to`) and PDF report; 10 an hour                                            |
+| GET                | `/v1/progress/weekly-reports` · `/{weekStart}`                                           | bearer           | Weekly reports (made Monday 06:00 local)                                                       |
+| POST / DELETE      | `/v1/notifications/push-tokens`                                                          | bearer           | Register / unregister an Expo push token                                                       |
+| GET / PATCH        | `/v1/notifications/preferences`                                                          | bearer           | Categories (opt-in, push, reminder time) and quiet hours                                       |
+| GET / POST         | `/v1/notifications` · `/unread-count` · `/{id}/read` · `/read-all`                       | bearer           | Inbox (cursor), unread count, mark read                                                        |
+| GET                | `/v1/dashboard/today`                                                                    | bearer           | Home screen in one call                                                                        |
 
 Meal and workout plans include `generation`: `null` for plans built directly, otherwise the job's provenance (`mode` `ai` or `template`, `model`, `promptVersion`, `attempts`, `fallbackReason`, `jobId`). Show "standard plan" when `mode` is `template`.
 

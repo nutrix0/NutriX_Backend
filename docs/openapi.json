@@ -10708,6 +10708,2855 @@
           "days"
         ]
       },
+      "ProgressSyncResult": {
+        "type": "object",
+        "properties": {
+          "bodyResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "entry": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "measuredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "weightKg": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "waistCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "chestCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "armCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "hipCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "thighCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "neckCm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "bodyFatPct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "manual",
+                        "health_connect"
+                      ]
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "clientId",
+                    "measuredAt",
+                    "localDate",
+                    "weightKg",
+                    "waistCm",
+                    "chestCm",
+                    "armCm",
+                    "hipCm",
+                    "thighCm",
+                    "neckCm",
+                    "bodyFatPct",
+                    "note",
+                    "source",
+                    "deleted",
+                    "updatedAt"
+                  ],
+                  "description": "The stored entry; null when rejected"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clientId",
+                "status",
+                "id",
+                "entry",
+                "errors"
+              ]
+            }
+          },
+          "sleepResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "entry": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "hours": {
+                      "type": "number"
+                    },
+                    "quality": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "bedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "wakeAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "manual",
+                        "health_connect"
+                      ]
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "clientId",
+                    "localDate",
+                    "hours",
+                    "quality",
+                    "bedAt",
+                    "wakeAt",
+                    "source",
+                    "deleted",
+                    "updatedAt"
+                  ],
+                  "description": "The stored entry; null when rejected"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clientId",
+                "status",
+                "id",
+                "entry",
+                "errors"
+              ]
+            }
+          },
+          "stepResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "localDate:source"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "updated",
+                    "unchanged",
+                    "stale",
+                    "rejected"
+                  ]
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "status",
+                "errors"
+              ]
+            }
+          },
+          "profileWeightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Profile weight after the sync when a weigh-in changed (targets recompute)"
+          },
+          "newBadges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Badge codes earned by this sync"
+          }
+        },
+        "required": [
+          "bodyResults",
+          "sleepResults",
+          "stepResults",
+          "profileWeightKg",
+          "newBadges"
+        ]
+      },
+      "ProgressSyncRequest": {
+        "type": "object",
+        "properties": {
+          "bodyMetrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "measuredAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "weightKg": {
+                  "type": "number",
+                  "description": "30–300"
+                },
+                "waistCm": {
+                  "type": "number",
+                  "description": "40–200"
+                },
+                "chestCm": {
+                  "type": "number",
+                  "description": "50–200"
+                },
+                "armCm": {
+                  "type": "number",
+                  "description": "15–70"
+                },
+                "hipCm": {
+                  "type": "number",
+                  "description": "50–200"
+                },
+                "thighCm": {
+                  "type": "number",
+                  "description": "25–120"
+                },
+                "neckCm": {
+                  "type": "number",
+                  "description": "20–70"
+                },
+                "bodyFatPct": {
+                  "type": "number",
+                  "description": "3–70"
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "At most 280 characters are accepted"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "health_connect"
+                  ],
+                  "default": "manual"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "clientId",
+                "measuredAt",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "sleep": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clientId": {
+                  "type": "string",
+                  "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "The date you woke up; required without wakeAt"
+                },
+                "hours": {
+                  "type": "number",
+                  "description": "0.5–16 hours asleep"
+                },
+                "quality": {
+                  "type": "integer",
+                  "description": "1 (poor) – 5 (great)"
+                },
+                "bedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "wakeAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "health_connect"
+                  ],
+                  "default": "manual"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "clientId",
+                "hours",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "localDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "health_connect"
+                  ],
+                  "default": "manual"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "0–100000"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "clientUpdatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "localDate",
+                "count",
+                "clientUpdatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "bodyMetrics": [
+            {
+              "clientId": "01JFZ3W8T6Q2V9X4K7M1N5P8RD",
+              "measuredAt": "2026-12-24T01:30:00.000Z",
+              "localDate": "2026-12-24",
+              "weightKg": 68.4,
+              "waistCm": 82,
+              "source": "manual",
+              "clientUpdatedAt": "2026-12-24T01:30:00.000Z"
+            }
+          ],
+          "sleep": [
+            {
+              "clientId": "01JFZ3W8T6Q2V9X4K7M1N5P8RE",
+              "hours": 7.2,
+              "quality": 4,
+              "bedAt": "2026-12-23T17:15:00.000Z",
+              "wakeAt": "2026-12-24T00:45:00.000Z",
+              "source": "manual",
+              "clientUpdatedAt": "2026-12-24T01:00:00.000Z"
+            }
+          ],
+          "steps": [
+            {
+              "localDate": "2026-12-23",
+              "source": "health_connect",
+              "count": 8412,
+              "clientUpdatedAt": "2026-12-24T01:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "BodyMetricList": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyMetric"
+            }
+          },
+          "latestWeight": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "measuredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "localDate": {
+                "type": "string"
+              },
+              "weightKg": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "waistCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "chestCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "armCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "hipCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "thighCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "neckCm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "bodyFatPct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "health_connect"
+                ]
+              },
+              "deleted": {
+                "type": "boolean"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "clientId",
+              "measuredAt",
+              "localDate",
+              "weightKg",
+              "waistCm",
+              "chestCm",
+              "armCm",
+              "hipCm",
+              "thighCm",
+              "neckCm",
+              "bodyFatPct",
+              "note",
+              "source",
+              "deleted",
+              "updatedAt"
+            ],
+            "description": "Latest weigh-in overall"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "items",
+          "latestWeight"
+        ]
+      },
+      "BodyMetric": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "waistCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "chestCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "armCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hipCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "thighCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "neckCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bodyFatPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "health_connect"
+            ]
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "measuredAt",
+          "localDate",
+          "weightKg",
+          "waistCm",
+          "chestCm",
+          "armCm",
+          "hipCm",
+          "thighCm",
+          "neckCm",
+          "bodyFatPct",
+          "note",
+          "source",
+          "deleted",
+          "updatedAt"
+        ]
+      },
+      "SleepList": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SleepLog"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "items"
+        ]
+      },
+      "SleepLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "number"
+          },
+          "quality": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "wakeAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "health_connect"
+            ]
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "localDate",
+          "hours",
+          "quality",
+          "bedAt",
+          "wakeAt",
+          "source",
+          "deleted",
+          "updatedAt"
+        ]
+      },
+      "StepList": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "localDate": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "health_connect"
+                  ],
+                  "description": "health_connect wins over manual for the same day"
+                }
+              },
+              "required": [
+                "localDate",
+                "count",
+                "source"
+              ]
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days"
+        ]
+      },
+      "Streaks": {
+        "type": "object",
+        "properties": {
+          "workout": {
+            "type": "object",
+            "properties": {
+              "current": {
+                "type": "number"
+              },
+              "longest": {
+                "type": "number"
+              },
+              "lastLocalDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "freezesUsedThisWeek": {
+                "type": "number",
+                "description": "One missed scheduled day per week is forgiven"
+              }
+            },
+            "required": [
+              "current",
+              "longest",
+              "lastLocalDate",
+              "freezesUsedThisWeek"
+            ]
+          },
+          "logging": {
+            "type": "object",
+            "properties": {
+              "current": {
+                "type": "number"
+              },
+              "longest": {
+                "type": "number"
+              },
+              "lastLocalDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "current",
+              "longest",
+              "lastLocalDate"
+            ]
+          },
+          "water": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "current": {
+                "type": "number"
+              },
+              "longest": {
+                "type": "number"
+              },
+              "lastLocalDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "current",
+              "longest",
+              "lastLocalDate"
+            ],
+            "description": "Null when the water target is hidden"
+          }
+        },
+        "required": [
+          "workout",
+          "logging",
+          "water"
+        ]
+      },
+      "Badges": {
+        "type": "object",
+        "properties": {
+          "earnedCount": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "metric": {
+                  "type": "string"
+                },
+                "threshold": {
+                  "type": "number"
+                },
+                "current": {
+                  "type": "number"
+                },
+                "progress": {
+                  "type": "number",
+                  "description": "0–1"
+                },
+                "earned": {
+                  "type": "boolean"
+                },
+                "earnedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "code",
+                "category",
+                "icon",
+                "title",
+                "description",
+                "metric",
+                "threshold",
+                "current",
+                "progress",
+                "earned",
+                "earnedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "earnedCount",
+          "total",
+          "items"
+        ]
+      },
+      "ProgressSummary": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "elapsedTo": {
+            "type": "string"
+          },
+          "elapsedDays": {
+            "type": "number"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "engineVersion": {
+            "type": "string"
+          },
+          "display": {
+            "type": "object",
+            "properties": {
+              "showCalorieNumbers": {
+                "type": "boolean"
+              },
+              "showWaterTarget": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "showCalorieNumbers",
+              "showWaterTarget"
+            ]
+          },
+          "weight": {
+            "type": "object",
+            "properties": {
+              "windowFrom": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "weightKg": {
+                      "type": "number"
+                    },
+                    "emaKg": {
+                      "type": "number"
+                    },
+                    "bandLowKg": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "bandHighKg": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "localDate",
+                    "weightKg",
+                    "emaKg",
+                    "bandLowKg",
+                    "bandHighKg"
+                  ]
+                }
+              },
+              "latestKg": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "emaKg": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rateKgPerWeek": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ci95KgPerWeek": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "n": {
+                "type": "number"
+              },
+              "spanDays": {
+                "type": "number"
+              },
+              "statement": {
+                "type": "string",
+                "enum": [
+                  "insufficient_data",
+                  "stable",
+                  "losing",
+                  "gaining",
+                  "no_clear_change"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "low",
+                  "normal",
+                  null
+                ]
+              },
+              "pace": {
+                "type": "string",
+                "enum": [
+                  "on_track",
+                  "slower_than_planned",
+                  "faster_than_planned",
+                  "unknown"
+                ]
+              },
+              "plannedKgPerWeek": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "goal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "windowFrom",
+              "points",
+              "latestKg",
+              "emaKg",
+              "rateKgPerWeek",
+              "ci95KgPerWeek",
+              "n",
+              "spanDays",
+              "statement",
+              "confidence",
+              "pace",
+              "plannedKgPerWeek",
+              "goal",
+              "message"
+            ]
+          },
+          "intake": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "targets": {
+                "type": "object",
+                "properties": {
+                  "kcal": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "kcalRange": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
+                  },
+                  "proteinG": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kcal",
+                  "kcalRange",
+                  "proteinG"
+                ]
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "logged": {
+                      "type": "boolean"
+                    },
+                    "kcal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "kcalPct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "inRange": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "proteinG": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "proteinPct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "proteinMet": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "localDate",
+                    "logged",
+                    "kcal",
+                    "kcalPct",
+                    "inRange",
+                    "proteinG",
+                    "proteinPct",
+                    "proteinMet"
+                  ]
+                }
+              },
+              "loggedDays": {
+                "type": "number"
+              },
+              "avgKcal": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "avgProteinG": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "daysInRange": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "daysAboveRange": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "daysBelowRange": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "daysProteinMet": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "targets",
+              "days",
+              "loggedDays",
+              "avgKcal",
+              "avgProteinG",
+              "daysInRange",
+              "daysAboveRange",
+              "daysBelowRange",
+              "daysProteinMet"
+            ],
+            "description": "Null before onboarding is complete; calorie fields are null when hidden"
+          },
+          "water": {
+            "type": "object",
+            "properties": {
+              "targetMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "ml": {
+                      "type": "number"
+                    },
+                    "met": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "localDate",
+                    "ml",
+                    "met"
+                  ]
+                }
+              },
+              "daysLogged": {
+                "type": "number"
+              },
+              "daysMet": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "avgMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "targetMl",
+              "days",
+              "daysLogged",
+              "daysMet",
+              "avgMl"
+            ]
+          },
+          "workouts": {
+            "type": "object",
+            "properties": {
+              "adherence": {
+                "type": "object",
+                "properties": {
+                  "scheduled": {
+                    "type": "number"
+                  },
+                  "done": {
+                    "type": "number"
+                  },
+                  "extra": {
+                    "type": "number"
+                  },
+                  "pct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "scheduled",
+                  "done",
+                  "extra",
+                  "pct"
+                ]
+              },
+              "sessions": {
+                "type": "number"
+              },
+              "setCount": {
+                "type": "number"
+              },
+              "volumeKg": {
+                "type": "number"
+              },
+              "durationMin": {
+                "type": "number"
+              },
+              "setsPerMuscle": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "hardSetsPerMuscleTarget": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "e1rm": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "exerciseId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "localDate": {
+                            "type": "string"
+                          },
+                          "e1rmKg": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "localDate",
+                          "e1rmKg"
+                        ]
+                      }
+                    },
+                    "firstKg": {
+                      "type": "number"
+                    },
+                    "bestKg": {
+                      "type": "number"
+                    },
+                    "lastKg": {
+                      "type": "number"
+                    },
+                    "changeKg": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "changePct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "exerciseId",
+                    "name",
+                    "points",
+                    "firstKg",
+                    "bestKg",
+                    "lastKg",
+                    "changeKg",
+                    "changePct"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "adherence",
+              "sessions",
+              "setCount",
+              "volumeKg",
+              "durationMin",
+              "setsPerMuscle",
+              "hardSetsPerMuscleTarget",
+              "e1rm"
+            ]
+          },
+          "personalRecords": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "exerciseId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "localDate": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exerciseId",
+                "name",
+                "type",
+                "value",
+                "unit",
+                "localDate"
+              ]
+            }
+          },
+          "sleep": {
+            "type": "object",
+            "properties": {
+              "nights": {
+                "type": "number"
+              },
+              "avgHours": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "avgQuality": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "nights",
+              "avgHours",
+              "avgQuality"
+            ]
+          },
+          "steps": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "localDate": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "manual",
+                        "health_connect"
+                      ],
+                      "description": "health_connect wins over manual for the same day"
+                    }
+                  },
+                  "required": [
+                    "localDate",
+                    "count",
+                    "source"
+                  ]
+                }
+              },
+              "daysLogged": {
+                "type": "number"
+              },
+              "avgSteps": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "totalSteps": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "days",
+              "daysLogged",
+              "avgSteps",
+              "totalSteps"
+            ]
+          },
+          "streaks": {
+            "$ref": "#/components/schemas/Streaks"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "earnedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "earnedAt",
+                "title",
+                "icon"
+              ]
+            }
+          },
+          "heatmap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "localDate": {
+                  "type": "string"
+                },
+                "workout": {
+                  "type": "boolean"
+                },
+                "logged": {
+                  "type": "boolean"
+                },
+                "water": {
+                  "type": "boolean"
+                },
+                "level": {
+                  "type": "number",
+                  "description": "0–3"
+                }
+              },
+              "required": [
+                "localDate",
+                "workout",
+                "logged",
+                "water",
+                "level"
+              ]
+            }
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "weight_trend_on_track",
+                    "weight_trend_slower",
+                    "weight_trend_faster",
+                    "weight_trend_stable",
+                    "weight_need_more_weigh_ins",
+                    "protein_below_target_most_days",
+                    "protein_target_met_most_days",
+                    "calories_above_range_most_days",
+                    "calories_below_range_most_days",
+                    "calories_in_range_most_days",
+                    "logging_gaps",
+                    "workouts_all_done",
+                    "workouts_mostly_done",
+                    "workouts_missed_many",
+                    "water_target_met_most_days",
+                    "water_below_target_most_days",
+                    "sleep_short",
+                    "new_personal_records"
+                  ]
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "positive",
+                    "neutral",
+                    "attention"
+                  ]
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "tone",
+                "params",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "range",
+          "from",
+          "to",
+          "elapsedTo",
+          "elapsedDays",
+          "timezone",
+          "engineVersion",
+          "display",
+          "weight",
+          "intake",
+          "water",
+          "workouts",
+          "personalRecords",
+          "sleep",
+          "steps",
+          "streaks",
+          "badges",
+          "heatmap",
+          "insights"
+        ]
+      },
+      "WeeklyReportList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekStart": {
+                  "type": "string"
+                },
+                "weekEnd": {
+                  "type": "string"
+                },
+                "generatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "headline": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "weight_trend_on_track",
+                        "weight_trend_slower",
+                        "weight_trend_faster",
+                        "weight_trend_stable",
+                        "weight_need_more_weigh_ins",
+                        "protein_below_target_most_days",
+                        "protein_target_met_most_days",
+                        "calories_above_range_most_days",
+                        "calories_below_range_most_days",
+                        "calories_in_range_most_days",
+                        "logging_gaps",
+                        "workouts_all_done",
+                        "workouts_mostly_done",
+                        "workouts_missed_many",
+                        "water_target_met_most_days",
+                        "water_below_target_most_days",
+                        "sleep_short",
+                        "new_personal_records"
+                      ]
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "positive",
+                        "neutral",
+                        "attention"
+                      ]
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "tone",
+                    "params",
+                    "message"
+                  ]
+                }
+              },
+              "required": [
+                "weekStart",
+                "weekEnd",
+                "generatedAt",
+                "headline"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "WeeklyReport": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string"
+          },
+          "weekEnd": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "headline": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "weight_trend_on_track",
+                  "weight_trend_slower",
+                  "weight_trend_faster",
+                  "weight_trend_stable",
+                  "weight_need_more_weigh_ins",
+                  "protein_below_target_most_days",
+                  "protein_target_met_most_days",
+                  "calories_above_range_most_days",
+                  "calories_below_range_most_days",
+                  "calories_in_range_most_days",
+                  "logging_gaps",
+                  "workouts_all_done",
+                  "workouts_mostly_done",
+                  "workouts_missed_many",
+                  "water_target_met_most_days",
+                  "water_below_target_most_days",
+                  "sleep_short",
+                  "new_personal_records"
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "neutral",
+                  "attention"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "tone",
+              "params",
+              "message"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ProgressSummary"
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "generatedAt",
+          "headline",
+          "summary"
+        ]
+      },
+      "PushTokenRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 250,
+            "description": "Expo push token: ExponentPushToken[…]"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]",
+          "platform": "android"
+        }
+      },
+      "PushTokenDeleteRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 250
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+        }
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "object",
+            "properties": {
+              "workout_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              },
+              "meal_logging_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              },
+              "water_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              },
+              "weekly_report": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              },
+              "achievements": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              },
+              "coach": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Show in the inbox (reminders: send at all)"
+                  },
+                  "push": {
+                    "type": "boolean",
+                    "description": "Also send a push to your devices"
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Local HH:MM for reminders; null for event categories"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "push",
+                  "time"
+                ]
+              }
+            },
+            "required": [
+              "workout_reminder",
+              "meal_logging_reminder",
+              "water_reminder",
+              "weekly_report",
+              "achievements",
+              "coach"
+            ]
+          },
+          "quietHours": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ]
+          }
+        },
+        "required": [
+          "categories",
+          "quietHours"
+        ]
+      },
+      "NotificationPreferencesPatch": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "object",
+            "properties": {
+              "workout_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "meal_logging_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "water_reminder": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "weekly_report": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "achievements": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "coach": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "push": {
+                    "type": "boolean"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "quietHours": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "categories": {
+            "workout_reminder": {
+              "enabled": true,
+              "push": true,
+              "time": "07:30"
+            }
+          },
+          "quietHours": {
+            "start": "22:30",
+            "end": "06:30"
+          }
+        }
+      },
+      "NotificationInbox": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "unreadCount": {
+            "type": "number"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "unreadCount",
+          "nextCursor"
+        ]
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "workout_reminder",
+              "meal_logging_reminder",
+              "water_reminder",
+              "weekly_report",
+              "achievements",
+              "coach"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "readAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "code",
+          "title",
+          "body",
+          "link",
+          "read",
+          "readAt",
+          "createdAt"
+        ]
+      },
+      "UnreadCount": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unreadCount"
+        ]
+      },
+      "DashboardToday": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "workout": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "scheduled": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "estimatedMinutes": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "exerciseCount": {
+                "type": "number"
+              },
+              "completed": {
+                "type": "boolean"
+              },
+              "inProgress": {
+                "type": "boolean"
+              },
+              "planId": {
+                "type": "string"
+              },
+              "nextWorkout": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "dayIndex": {
+                    "type": "number"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "date",
+                  "dayIndex",
+                  "title"
+                ]
+              }
+            },
+            "required": [
+              "scheduled",
+              "title",
+              "estimatedMinutes",
+              "exerciseCount",
+              "completed",
+              "inProgress",
+              "planId",
+              "nextWorkout"
+            ],
+            "description": "Null without an active plan"
+          },
+          "nutrition": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "display": {
+                "type": "object",
+                "properties": {
+                  "showCalorieNumbers": {
+                    "type": "boolean"
+                  },
+                  "showWaterTarget": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "showCalorieNumbers",
+                  "showWaterTarget"
+                ]
+              },
+              "totals": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "kcalRange": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "progress": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "entries": {
+                "type": "number"
+              },
+              "plannedMeals": {
+                "type": "number"
+              },
+              "plannedMealsLogged": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "display",
+              "totals",
+              "kcalRange",
+              "progress",
+              "entries",
+              "plannedMeals",
+              "plannedMealsLogged"
+            ],
+            "description": "Null before onboarding; calorie numbers are null when hidden"
+          },
+          "water": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "ml": {
+                "type": "number"
+              },
+              "targetMl": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "ml",
+              "targetMl"
+            ]
+          },
+          "steps": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "health_connect"
+                ],
+                "description": "health_connect wins over manual for the same day"
+              }
+            },
+            "required": [
+              "count",
+              "source"
+            ]
+          },
+          "sleep": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "hours": {
+                "type": "number"
+              },
+              "quality": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "hours",
+              "quality"
+            ]
+          },
+          "streaks": {
+            "$ref": "#/components/schemas/Streaks"
+          },
+          "unreadNotifications": {
+            "type": "number"
+          },
+          "pendingCoachProposals": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Null when AI is off"
+          },
+          "weeklyReport": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "weekStart": {
+                "type": "string"
+              },
+              "weekEnd": {
+                "type": "string"
+              },
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "headline": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "weight_trend_on_track",
+                      "weight_trend_slower",
+                      "weight_trend_faster",
+                      "weight_trend_stable",
+                      "weight_need_more_weigh_ins",
+                      "protein_below_target_most_days",
+                      "protein_target_met_most_days",
+                      "calories_above_range_most_days",
+                      "calories_below_range_most_days",
+                      "calories_in_range_most_days",
+                      "logging_gaps",
+                      "workouts_all_done",
+                      "workouts_mostly_done",
+                      "workouts_missed_many",
+                      "water_target_met_most_days",
+                      "water_below_target_most_days",
+                      "sleep_short",
+                      "new_personal_records"
+                    ]
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "positive",
+                      "neutral",
+                      "attention"
+                    ]
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "tone",
+                  "params",
+                  "message"
+                ]
+              }
+            },
+            "required": [
+              "weekStart",
+              "weekEnd",
+              "generatedAt",
+              "headline"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "timezone",
+          "workout",
+          "nutrition",
+          "water",
+          "steps",
+          "sleep",
+          "streaks",
+          "unreadNotifications",
+          "pendingCoachProposals",
+          "weeklyReport"
+        ]
+      },
       "AiStatus": {
         "type": "object",
         "properties": {
@@ -17154,6 +20003,1313 @@
           },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/sync": {
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Offline upload of body metrics, sleep and steps (Idempotency-Key required)",
+        "description": "Body metrics and sleep upsert by clientId (ULID), steps by (localDate, source); the later clientUpdatedAt wins; `deleted: true` is a tombstone. A new latest weigh-in updates the profile weight, which recomputes targets. Badges are evaluated after the sync.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "8–100 chars [A-Za-z0-9_-], one per upload attempt"
+            },
+            "required": true,
+            "description": "8–100 chars [A-Za-z0-9_-], one per upload attempt",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressSyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-entry results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED or IDEMPOTENCY_KEY_REQUIRED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/body-metrics": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Body measurements in a date range (default: last 90 days)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: 90 days ago"
+            },
+            "required": false,
+            "description": "Default: 90 days ago",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: today in your time zone; at most 400 days"
+            },
+            "required": false,
+            "description": "Default: today in your time zone; at most 400 days",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Body measurements in a date range (default: last 90 days)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyMetricList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/sleep": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sleep logs in a date range (default: last 90 days)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: 90 days ago"
+            },
+            "required": false,
+            "description": "Default: 90 days ago",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: today in your time zone; at most 400 days"
+            },
+            "required": false,
+            "description": "Default: today in your time zone; at most 400 days",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sleep logs in a date range (default: last 90 days)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/steps": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Steps per day (Health Connect wins over manual)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: 90 days ago"
+            },
+            "required": false,
+            "description": "Default: 90 days ago",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Default: today in your time zone; at most 400 days"
+            },
+            "required": false,
+            "description": "Default: today in your time zone; at most 400 days",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Steps per day (Health Connect wins over manual)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/body-metrics/{id}": {
+      "delete": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a measurement (kept as a tombstone for offline devices)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/sleep/{id}": {
+      "delete": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a sleep log (kept as a tombstone for offline devices)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/streaks": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Workout, logging and water streaks (your time zone)",
+        "responses": {
+          "200": {
+            "description": "Workout, logging and water streaks (your time zone)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Streaks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/badges": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "All badges with progress; earned ones have earnedAt",
+        "responses": {
+          "200": {
+            "description": "All badges with progress; earned ones have earnedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Badges"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/summary": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Week (Mon–Sun) or month summary: weight trend, intake vs targets, adherence, volume, PRs, streaks, badges, insights",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ],
+              "default": "week"
+            },
+            "required": false,
+            "name": "range",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Any day in the week/month; default today"
+            },
+            "required": false,
+            "description": "Any day in the week/month; default today",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Week (Mon–Sun) or month summary: weight trend, intake vs targets, adherence, volume, PRs, streaks, badges, insights",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/export.csv": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Daily CSV export (at most 400 days; 10 exports an hour)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV, one row per day",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/report.pdf": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Printable week or month report in your language (en/hi)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ],
+              "default": "week"
+            },
+            "required": false,
+            "name": "range",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Any day in the week/month; default today"
+            },
+            "required": false,
+            "description": "Any day in the week/month; default today",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/weekly-reports": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Weekly reports, newest first (made every Monday 06:00 local)",
+        "responses": {
+          "200": {
+            "description": "Weekly reports, newest first (made every Monday 06:00 local)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReportList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress/weekly-reports/{weekStart}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One weekly report (stored numbers, text in your language)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "weekStart",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Weekly report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/push-tokens": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Register this device for push (Expo push token)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "platform": {
+                      "type": "string"
+                    },
+                    "registeredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "platform",
+                    "registeredAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unregister a device (on sign-out)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenDeleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Unregistered"
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/preferences": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Per-category opt-in, push, reminder times and quiet hours",
+        "responses": {
+          "200": {
+            "description": "Per-category opt-in, push, reminder times and quiet hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change notification preferences (partial)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferencesPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Inbox, newest first (cursor pagination)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inbox, newest first (cursor pagination)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationInbox"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unread notifications",
+        "responses": {
+          "200": {
+            "description": "Unread notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark every notification read",
+        "responses": {
+          "200": {
+            "description": "Marked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marked": {
+                      "type": "number"
+                    },
+                    "unreadCount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "marked",
+                    "unreadCount"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark one notification read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread count after",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dashboard/today": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Home screen: today's workout, nutrition, water, steps, sleep, streaks, unread count, coach proposals, latest weekly report",
+        "responses": {
+          "200": {
+            "description": "Home screen: today's workout, nutrition, water, steps, sleep, streaks, unread count, coach proposals, latest weekly report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardToday"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/problem+json": {
                 "schema": {

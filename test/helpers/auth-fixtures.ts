@@ -41,6 +41,9 @@ export function testServicesEnv(overrides: Partial<ServicesEnv> = {}): ServicesE
     AI_DAILY_BUDGET_USD: 5,
     AI_TIMEOUT_MS: 60_000,
     AI_MAX_RETRIES: 0,
+    // Tests never send real pushes: off here, and suites that check push inject a fake sender.
+    PUSH_ENABLED: false,
+    EXPO_ACCESS_TOKEN: undefined,
     ...overrides,
   };
 }

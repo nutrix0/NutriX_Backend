@@ -8,6 +8,8 @@ export const QueueName = {
   email: 'email',
   /** AI plan generation (meal and workout plans). */
   ai: 'ai',
+  /** Progress: reminders and deferred pushes (every 15 min), weekly reports (hourly). */
+  progress: 'progress',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];

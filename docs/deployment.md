@@ -7,7 +7,7 @@
 | Role          | Command                                                                              |
 | ------------- | ------------------------------------------------------------------------------------ |
 | API (default) | `node dist/server.js` (healthcheck: `GET /healthz`)                                  |
-| Worker        | `node dist/worker.js` (email, heartbeat and `ai` plan-generation queues)             |
+| Worker        | `node dist/worker.js` (email, heartbeat, `ai` plan generation and `progress` jobs)   |
 | Migrations    | `node node_modules/migrate-mongo/bin/migrate-mongo.js up -f migrate-mongo-config.js` |
 
 ```bash
@@ -19,7 +19,7 @@ Set `APP_VERSION=<git-sha or semver>` at runtime so logs and `/healthz` identify
 ## Release order
 
 1. Run migrations as a one-off job with the new image. Migrations must be backwards compatible with the version still running (expand, then contract).
-   After migrations, import content when it changed: `npm run content:exercises` and `npm run content:nutrition` (both idempotent). Until foods are imported, meal plan endpoints answer `503 NUTRITION_LIBRARY_UNAVAILABLE`.
+   After migrations, import content when it changed: `npm run content:exercises`, `npm run content:nutrition` and `npm run content:achievements` (all idempotent). Until foods are imported, meal plan endpoints answer `503 NUTRITION_LIBRARY_UNAVAILABLE`.
 2. Roll the API replicas (rolling restart, gated on `/readyz`).
 3. Roll the worker(s).
 
@@ -52,6 +52,34 @@ per token by Anthropic; see [ai.md](ai.md#cost-controls) for expected costs.
 Set a monthly spend limit in the Claude Console as a second guard. The key goes in the secret
 manager, never in git or logs.
 
+## Background jobs
+
+The worker registers its schedules on start (BullMQ job schedulers, so several worker replicas
+don't duplicate them):
+
+| Queue      | Job              | Schedule       | What it does                                                                                   |
+| ---------- | ---------------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| `system`   | `heartbeat`      | every 30 s     | Worker heartbeat for `/readyz`                                                                 |
+| `progress` | `reminders`      | `*/15 * * * *` | Workout/meal/water reminders at users' local times (quiet hours, de-dup), then deferred pushes |
+| `progress` | `weekly-reports` | `5 * * * *`    | Weekly report for users whose local time passed Monday 06:00; inbox item and opted-in push     |
+
+Jobs are idempotent (unique `weekly_reports` per user/week, notification de-dup keys), so a
+retried or overlapping run is harmless.
+
+## Push notifications
+
+Push goes through the **Expo Push API** (`https://exp.host/--/api/v2/push/send`), which is free.
+The app registers `ExponentPushToken[…]` tokens from `expo-notifications`; Android delivery uses
+the FCM credentials uploaded to the Expo project (EAS), so the backend needs no Firebase key.
+
+| Variable            | Default | Meaning                                                                            |
+| ------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `PUSH_ENABLED`      | `true`  | `false` keeps notifications in the inbox only (nothing is sent)                    |
+| `EXPO_ACCESS_TOKEN` | (unset) | Only when "enhanced push security" is on for the Expo project; secret manager only |
+
+Only the worker sends pushes in normal operation (reminders, weekly reports, deferred pushes);
+the API sends one when a badge is earned during a sync. Tests always use a fake sender.
+
 ## Production checklist (current scope)
 
 - [ ] Dedicated MongoDB user per environment with `readWrite` on its database only (never `atlasAdmin`), password stored in the secret manager, Atlas IP access list restricted to the app hosts (not `0.0.0.0/0`).
@@ -61,7 +89,8 @@ manager, never in git or logs.
 - [ ] Load balancer health check → `/readyz`; container liveness → `/healthz`.
 - [ ] Logs shipped as JSON from stdout; alerts on `level >= error`.
 - [ ] If AI is enabled: key in the secret manager, Console spend limit set, `AI_DAILY_BUDGET_USD` chosen, live evals run and the baseline recorded.
-- [ ] Migrations applied (`migrate:status` shows nothing pending).
+- [ ] Migrations applied (`migrate:status` shows nothing pending) and content imported (exercises, nutrition, achievements).
+- [ ] Expo project has FCM credentials for Android push; `EXPO_ACCESS_TOKEN` set if enhanced push security is on.
 - [ ] `JWT_PRIVATE_KEY` and `DATA_ENCRYPTION_MASTER_KEY` generated per environment, stored in the secret manager, never shared between environments. The master key is backed up: losing it makes encrypted health data unrecoverable.
 - [ ] `SMTP_URL` points to the chosen transactional email provider, with SPF, DKIM and DMARC set up for the `EMAIL_FROM` domain.
 - [ ] `GOOGLE_OAUTH_CLIENT_IDS` holds the production Android and web OAuth client IDs (Google Cloud console, free).
