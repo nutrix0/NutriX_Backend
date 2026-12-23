@@ -33,6 +33,7 @@ export function corsPolicy(allowedOrigins: readonly string[]) {
       'X-Request-Id',
       'ETag',
       'Retry-After',
+      'Idempotent-Replayed',
       'RateLimit-Limit',
       'RateLimit-Remaining',
       'RateLimit-Reset',
