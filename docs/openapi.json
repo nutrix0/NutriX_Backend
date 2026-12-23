@@ -17983,7 +17983,7 @@
             }
           },
           "status": {
-            "$ref": "#/components/schemas/AiStatus"
+            "$ref": "#/components/schemas/AdminAiStatus"
           }
         },
         "required": [
@@ -17994,6 +17994,53 @@
           "byFeatureModel",
           "topUsers",
           "status"
+        ]
+      },
+      "AdminAiStatus": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "false: no API key on the server (AI is off)"
+          },
+          "killSwitch": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dailyBudgetUsd": {
+            "type": "number"
+          },
+          "spentTodayUsd": {
+            "type": "number"
+          },
+          "routing": {
+            "type": "object",
+            "properties": {
+              "default": {
+                "type": "string"
+              },
+              "escalation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "default",
+              "escalation"
+            ]
+          }
+        },
+        "required": [
+          "configured",
+          "killSwitch",
+          "unavailableReason",
+          "dailyBudgetUsd",
+          "spentTodayUsd",
+          "routing"
         ]
       },
       "ConfigList": {

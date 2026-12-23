@@ -884,7 +884,7 @@ export function adminRoutes(a: AdminServices): AdminRouteDef[] {
               spentTodayUsd: z.number(),
               routing: z.object({ default: z.string(), escalation: z.string() }),
             })
-            .meta({ id: 'AiStatus' }),
+            .meta({ id: 'AdminAiStatus' }),
         })
         .meta({ id: 'AiUsageReport' }),
       handler: async ({ query }) => ({
